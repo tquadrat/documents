@@ -23,12 +23,38 @@ Consequently, we are focussing to implementation and logical errors for the rema
 %------------------------------------------------------------------------------
 
 \input{coding/avoidingErrors/Section_LogicErrorsVsCompilerErrors}
+\input{coding/avoidingErrors/Section_CheckingArguments}
+\input{coding/avoidingErrors/Section_ValueTypes}
+\input{coding/avoidingErrors/Section_EnumAsFlags}
 
 %==============================================================================
 % End of file!!
 %==============================================================================
 
 \chapter*{Roadwork ahead!}
+
+
+\subsubsection{Principles}
+\begin{enumerate}[label=P\arabic*.]
+\item{Utilise the capabilities of your development tools to detect bugs as soon as possible.
+
+Java is a strongly typed language, and this makes the compiler a powerful tool in the regard, given that you design your code in a manner that it can detect errors.}
+
+\item{Take warnings serious!
+
+The \verb#javac# in its standard configuration emits already several warnings, build tools like Maven\autocite{APACHE_MAVEN}\index{Apache Maven}\index{Maven|see{Apache Maven}} or Gradle\autocite{GRADLE}\index{Gradle} can add to them, and finally you can configure additional warnings in your favourite IDE.}
+
+\item{Avoid to outsmart the compiler!
+
+Casting an object to another type is a sample for this, invoking methods through Reflection\index{reflection} is another.\footnote{Thanks to the creators of Java that you cannot invoke a method through a pointer, as it is non uncommon in C and C++~…}}
+\end{enumerate}
+
+
+Also defining and using value types and domain value types instead of simple types can prevent logic errors from remaining undetected: providing an article number to a method that expects a customer id will not work, when you defined the domain value types \lstinline|ArticleId| and \lstinline|CustomerId| and declared the respective method to take an argument of type \lstinline|CustomerId| instead of a simple \lstinline|String| or \lstinline|int|. Refer to the chapter \tqfullvref{sec:ValueTypes} for more details about this topic.
+
+For the same reason you should always consider to use enums instead of defining magic numbers\index{magic number}.
+
+
 
 \keeplisting{10}
 Another example from this category is this one:

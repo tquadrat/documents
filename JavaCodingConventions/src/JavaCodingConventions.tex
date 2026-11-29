@@ -1089,546 +1089,6 @@ As a conclusion, you should avoid side effects of (debug) logging as much as pos
 
 %------------------------------------------------------------------------------
 
-\chapter{Checking Method Arguments and Return Values}\label{sec:CheckingMethodParametersAndReturnValues}
-
-\subsubsection{Principles}
-\begin{enumerate}[label=P\arabic*.]
-\item{A \lstinline|NullPointerException| indicates a serious programming bug.
-
-A thrown \lstinline|NullPointerException|\autocite{ORACLE_DOC_NULLPOINTEREXCEPTION_CLASS} reveals that either a method argument or a return value was not properly checked before it was further used.
-
-Your code should never throw a \lstinline|NullPointerException|!\footnote{And, of course, your code should also never catch a \lstinline|NullPointerException|. Instead it should be treated in the same way as an \lstinline|Error|.} Nevertheless, values can still be \lstinline|null|, for various reasons, and if this is indicating an error condition, this has to be signalled.}
-
-\item{Each method or constructor argument needs to be validated.
-
-The arguments must be checked for \lstinline|null|, but also to ensure that they meet any further specifications (e.g. that they are in a given range of values).}
-
-\item{Consolidate the validation methods in one place.
-
-To avoid that you repeat yourself on validating the arguments (refer to the \ngref~ bullet point \ref{lst:ZoP:DRY}) you should consider to provide a utility class\index{class!utility class} as central location for validation methods; using (domain) value types would be an alternative (refer to chapter \tqfullvref{sec:ValueTypes}).}
-
-\item{Validate any return value.
-
-If \lstinline|null| is a valid return value of an invoked method, check whether the returned value is not \lstinline|null| before further using that value. In particular if the invoked method is not part of the code written by you.}
-
-\item{Fail fast.
-
-Arguments and return values should be checked as soon as possible, so that illegal values are detected fast – and before damage can be caused.}
-
-\item{Avoid \lstinline|null| as a valid return value.
-
-At least methods that are part of a public API (methods that are \lstinline|public| or \lstinline|protected|) should not return \lstinline|null|.}
-\end{enumerate}
-
-Consequently, you need to check the arguments for each and every method and constructor. 
-In case an argument value is invalid, your should throw an \lstinline|java.lang.IllegalArgumentException|\autocite{ORACLE_DOC_ILLEGALARGUMENTEXCEPTION_CLASS} or another exception derived from that; chapter \tqvref{sec:ValidationExceptions} provides some sample implementations for exceptions that can be used to signal an invalid argument.
-
-Beside the arguments to a method or constructor, you also have to check the values that are returned by a method call, at least that they are not \lstinline|null|. But don't be paranoid: if the specification of the called method clearly declares that the method will not return \lstinline|null|, you should trust it\footnote{Although you can still add an \lstinline|assert| statement to ensure that – see chapter \tqfullvref{sec:Assertions}.}.
-
-%------------------------------------------------------------------------------
-
-\subsection{How to implement the Validation}\label{sec:ImplementValidation}
-A simple implementation for validating an argument could look like this:
-\begin{lstlisting}[numbers=left]
-public final void myMethod( final String s )
-{
-    if( s == null ) throw new IllegalArgumentException( "s is null" );
-    if( s.isEmpty() ) throw new IllegalArgumentException( "s is empty" );
-    if( s.isBlank() ) throw new IllegalArgumentException( "s is blank" );
-    
-    …
-}   //  myMethod()
-\end{lstlisting}
-
-That works for methods, but not for a constructor that calls another constructor:
-\index{java.lang!String!isEmpty()}\index{java.lang!String!isBlank()}\index{java.lang!IllegalArgumentException}
-\begin{lstlisting}[numbers=left]
-// DOES NOT COMPILE!
-public final class MyClass
-{
-    public final void MyClass( final String s )
-    {
-        if( s == null ) throw new IllegalArgumentException( "s is null" );
-        if( s.isEmpty() ) throw new IllegalArgumentException( "s is empty" );
-        if( s.isBlank() ) throw new IllegalArgumentException( "s is blank" );
-    
-        this( s, true );
-        …
-    }   //  MyClass()
-}
-//  class MyClass
-\end{lstlisting}
-
-This is because the call to \lstinline|this()| or \lstinline|super()| has to be the first statement in the constructor's body code block.
-
-The class \lstinline|java.util.Objects|\autocite{ORACLE_DOC_OBJECTS_CLASS}\index{java.util!Objects} provides a method \lstinline|requireNonNull()|\autocite{ORACLE_DOC_OBJECTS:requireNonNull}´ that allows you to write at least the \lstinline|null| check like this:
-\begin{lstlisting}[numbers=left]
-import static java.util.Objects.requireNonNull;
-
-public final class MyClass
-{
-    public final void MyClass( final String s )
-    {
-        this( requireNonNull( s, "s is null" ), true );
-        …
-    }   //  MyClass()
-}
-//  class MyClass
-\end{lstlisting}
-
-Unfortunately, \lstinline|java.util.Objects::requireNonNull|\index{java.util!Objects!requireNonNull()} throws a \lstinline|NullPointerException|\autocite{ORACLE_DOC_NULLPOINTEREXCEPTION_CLASS}\index{java.lang!NullPointerException} and that is not wanted. Therefore I invented a replacement and an extension for \lstinline|java.util.Objects|\index{java.util!Objects}; the class \lstinline|org.tquadrat.foundation.lang.Objects|\autocite{TQUADRAT_ORG_FOUNDATION_OBJECTS}\index{org.tquadrat.foundation.lang!Objects} is part of my foundation library\autocite{TQUADRAT_ORG_FOUNDATION_BASE}.
-
-With my \lstinline|Objects| class, you can write:
-\index{org.tquadrat.foundation.lang!Objects!requireNotBlankArgument()}
-\begin{lstlisting}[numbers=left]
-import static org.tquadrat.foundation.lang.Objects.requireNotBlankArgument;
-
-public final class MyClass
-{
-    public final void MyClass( final String s )
-    {
-        this( requireNotBlankArgument( s, "s" ), true );
-        …
-    }   //  MyClass()
-}
-//  class MyClass
-\end{lstlisting}
-
-The method \lstinline|Objects::requireNotBlankArgument|\index{org.tquadrat.foundation.lang!Objects!requireNotBlankArgument()} (see \hyperref[listing:requireNotBlankArgument]{below} for the implementation) throws a \lstinline|NullArgumentException|\autocite{TQUADRAT_ORG_FOUNDATION_NULLARGUMENTEXCEPTION}\index{org.tquadrat.foundation.exception!NullArgumentException} in case the argument is \lstinline|null|, an \lstinline|EmptyArgumentException|\autocite{TQUADRAT_ORG_FOUNDATION_EMPTYARGUMENTEXCEPTION}\index{org.tquadrat.foundation.exception!EmptyArgumentException} if the argument is empty, and when the argument is string that contains only whitespace, a \lstinline|BlankArgumentException|\autocite{TQUADRAT_ORG_FOUNDATION_BLANKARGUMENTEXCEPTION}\index{org.tquadrat.foundation.exception!BlankArgumentException}. All three exception classes extend \lstinline|ValidationException|\autocite{TQUADRAT_ORG_FOUNDATION_VALIDATIONEXCEPTION}\index{org.tquadrat.foundation.exception!ValidationException}, and that extends \lstinline|java.lang.IllegalArgumentException|\autocite{ORACLE_DOC_ILLEGALARGUMENTEXCEPTION_CLASS}\index{java.lang!IllegalArgumentException}.
-
-To check an argument for \lstinline|null| only, you can use \lstinline|Objects::requireNonNullArgument|\index{org.tquadrat.foundation.lang!Objects!requireNonNullArgument()}, and for the empty check, the method \lstinline|Objects::requireNotEmptyArgument|\index{org.tquadrat.foundation.lang!Objects!requireNotEmptyArgument()} (see \hyperref[listing:requireNotEmptyArgument]{below}) is available.
-
-The method \lstinline|requireNonNullArgument()| looks like this:
-\index{org.tquadrat.foundation.lang!Objects!requireNonNullArgument()}\index{org.tquadrat.foundation.exception!NullArgumentException}\index{org.tquadrat.foundation.exception!EmptyArgumentException}\index{org.tquadrat.foundation.lang!Objects!isNull()}\index{java.lang!String!isEmpty()}
-\begin{lstlisting}[numbers=left,caption={requireNonNullArgument()}]
-/**
- *  Checks if the given argument {@code a} is {@code null} and throws a
- *  {@link NullArgumentException}
- *  if it is {@code null}.
- *
- *  @param  <T> The type of the argument to check.
- *  @param  a   The argument to check.
- *  @param  name    The name of the argument; this is used for the 
- *      error message.
- *  @return The argument if it is not {@code null}.
- *  @throws NullArgumentException   {@code a} is {@code null}.
- */
-public static final <T> T requireNonNullArgument( final T a, final String name )
-{
-    if( isNull( name ) ) throw new NullArgumentException( "name" );
-    if( name.isEmpty() ) throw new EmptyArgumentException( "name" );
-    if( isNull( a ) ) throw new NullArgumentException( name );
-
-    //---* Done *----------------------------------------------------
-    return a;
-}   //  requireNonNullArgument()
-\end{lstlisting}
-
-In general, it is a good idea to check the arguments for a method or a constructor as soon as possible, but it needs to be checked latest before it is used in some way.
-
-We can check an argument for being empty, and Strings can be even tested for being blank, in the same way as for the null check:
-\index{org.tquadrat.foundation.lang!Objects!requireNotEmptyArgument()}\index{org.tquadrat.foundation.lang!Objects!requireNonNullArgument()}\index{org.tquadrat.foundation.exception!NullArgumentException}\index{org.tquadrat.foundation.exception!EmptyArgumentException}\index{org.tquadrat.foundation.lang!Objects!isNull()}\index{java.lang!String!isEmpty()}\index{java.util!Collection}\index{java.util!Collection!isEmpty()}\index{java.util!Map}\index{java.util!Map!isEmpty()}\index{java.lang!StringBuilder}\index{java.lang!StringBuffer}\index{java.lang!CharSequence}\index{java.lang!CharSequence!isEmpty()}\index{java.util!Optional}\index{java.util!Optional!isEmpty()}\index{java.util!Enumeration}\index{java.util!Enumeration!hasMoreElements()}\index{java.util!Stream}\index{java.util!StringJoiner}\index{java.util!StringJoiner!length()}\index{java.util!StringJoiner!setEmptyValue()}\index{java.lang!Object!getClass()}\index{java.lang!Class!isArray()}\index{java.lang.reflect!Array!getLength()}
-\begin{lstlisting}[numbers=left,caption={requireNotEmptyArgument()},label={listing:requireNotEmptyArgument}]
-/**
- *  <p>{@summary Checks if the given argument {@code arg} is 
- *  {@code null} or empty and throws a
- *  {@link NullArgumentException}
- *  if it is {@code null}, or an
- *  {@link EmptyArgumentException}
- *  if it is empty.}</p>
- *  <p>Strings, arrays, instances of
- *  {@link java.util.Collection} and
- *  {@link java.util.Map}
- *  as well as instances of
- *  {@link java.lang.StringBuilder},
- *  {@link java.lang.StringBuffer},
- *  and
- *  {@link java.lang.CharSequence}
- *  will be checked on being empty.</p>
- *  <p>For an instance of
- *  {@link java.util.Optional},
- *  the presence of a value is checked in order to determine whether
- *  the
- *  {@link Optional} is empty or not.</p>
- *  <p>Because the interface
- *  {@link java.util.Enumeration}
- *  does not provide an API for the check on emptiness
- *  ({@link java.util.Enumeration#hasMoreElements() hasMoreElements()}
- *  will return {@code false} after all elements have been taken from
- *  the {@code Enumeration} instance), the result for arguments of
- *  this type has to be taken with caution.</p>
- *  <p>For instances of
- *  {@link java.util.stream.Stream},
- *  this method will only check for {@code null} (like
- *  {@link #requireNonNullArgument(Object,String)}.
- *  This is because any operation on the stream itself would render 
- *  it unusable for later processing.</p>
- *  <p>In case the argument is of type
- *  {@link Optional},
- *  this method behaves different from
- *  {@link #requireNotEmptyArgument(Optional,String)};
- *  this one will return the {@code Optional} instance, while the
- *  other method will return the contents of the 
- *  {@code Optional}.</p>
- *  <p>This method will not work properly for instances of
- *  {@link java.util.StringJoiner}, because its method
- *  {@link java.util.StringJoiner#length() length()}
- *  will not return 0 when a prefix, suffix, or an
- *  &quot;{@linkplain java.util.StringJoiner#setEmptyValue(CharSequence) 
- *  empty value}&quot; was provided.</p>
- *
- *  @param  <T> The type of the argument to check.
- *  @param  arg The argument to check; may be {@code null}.
- *  @param  name    The name of the argument; this is used for the 
- *      error message.
- *  @return The argument if it is not {@code null} or empty.
- *  @throws NullArgumentException   {@code arg} is {@code null}.
- *  @throws EmptyArgumentException   {@code arg} is empty.
- */
-public static final <T> T requireNotEmptyArgument( final T arg, final String name )
-{
-    if( isNull( name ) ) throw new NullArgumentException( "name" );
-    if( name.isEmpty() ) throw new EmptyArgumentException( "name" );
-
-    switch( arg )
-    {
-        /*
-         * When using guarding expressions, the code would not get
-         * better to read and to understand, as the positive cases
-         * will be handled all by the default case then.
-         */
-        case null -> throw new NullArgumentException( name );
-        case CharSequence charSequence ->
-        {
-            if( charSequence.isEmpty() ) throw new EmptyArgumentException( name );
-        }
-        case Collection<?> collection ->
-        {
-            if( collection.isEmpty() ) throw new EmptyArgumentException( name );
-        }
-        case Map<?,?> map ->
-        {
-            if( map.isEmpty() ) throw new EmptyArgumentException( name );
-        }
-        case Enumeration<?> enumeration ->
-        {
-            /*
-             * The funny thing with an Enumeration is that it could 
-             * have been not empty in the beginning, but it may be 
-             * empty (= having no more elements) now.
-             * The good thing is that Enumeration.hasMoreElements() 
-             * will not change the state of the Enumeration - at 
-             * least it should not do so.
-             */
-            if( !enumeration.hasMoreElements() ) throw new EmptyArgumentException( name );
-        }
-        case Optional<?> optional ->
-        {
-            if( optional.isEmpty() ) throw new EmptyArgumentException( name );
-        }
-        default ->
-        {
-            if( arg.getClass().isArray() )
-            {
-                if( Array.getLength( arg ) == 0 ) throw new EmptyArgumentException( name );
-            }
-            else
-            {
-                /*
-                 * Other data types are not further processed; in
-                 * particular, instances of Stream cannot be checked 
-                 * on being empty. This is because any operation on 
-                 * the Stream itself will change its state and may 
-                 * make the Stream unusable.
-                 */
-            }
-        }
-    }
-
-    //---* Done *----------------------------------------------------------
-    return arg;
-}   //  requireNotEmptyArgument()
-\end{lstlisting}
-
-\index{org.tquadrat.foundation.lang!Objects!requireNotBlankArgument()}\index{org.tquadrat.foundation.exception!NullArgumentException}\index{org.tquadrat.foundation.exception!EmptyArgumentException}\index{java.lang!String!isEmpty()}\index{java.lang!String!isBlank()}\index{java.lang!CharSequence}\index{java.lang!CharSequence!isEmpty()}\index{java.lang!CharSequence!toString()}
-\begin{lstlisting}[numbers=left,caption={requireNotBlankArgument()},label={listing:requireNotBlankArgument}]
-/**
- *  <p>{@summary Checks if the given String argument {@code arg} is
- *  {@code null}, empty or blank and throws a
- *  {@link NullArgumentException}
- *  if it is {@code null}, an
- *  {@link EmptyArgumentException}
- *  if it is empty, or a
- *  {@link BlankArgumentException}
- *  if it is blank.}</p>
- *
- *  @param  <T> The type of the argument to check.
- *  @param  arg The argument to check; may be {@code null}.
- *  @param  name    The name of the argument; this is used for the
- *      error message.
- *  @return The argument if it is not {@code null}, empty or blank.
- *  @throws NullArgumentException   {@code arg} is {@code null}.
- *  @throws EmptyArgumentException   {@code arg} is empty.
- *  @throws BlankArgumentException   {@code arg} is blank.
- *
- *  @see    String#isBlank()
- */
-public static final <T extends CharSequence> T requireNotBlankArgument( final T arg, final String name )
-{
-    if( isNull( name ) ) throw new NullArgumentException( "name" );
-    if( name.isEmpty() ) throw new EmptyArgumentException( "name" );
-
-    switch( arg )
-    {
-        case null -> throw new NullArgumentException( name );
-        case String string ->
-        {
-            if( string.isEmpty() ) throw new EmptyArgumentException( name );
-            if( string.isBlank() ) throw new BlankArgumentException( name );
-        }
-        case CharSequence charSequence ->
-        {
-            if( charSequence.isEmpty() ) throw new EmptyArgumentException( name );
-            if( charSequence.toString().isBlank() ) throw new BlankArgumentException( name );
-        }
-    }
-
-    //---* Done *----------------------------------------------------------
-    return arg;
-}   //  requireNotBlankArgument()
-\end{lstlisting}
-
-As said, the methods above are implemented in the utility class\index{class!utility class} \lstinline|Objects|\index{org.tquadrat.foundation.lang!Objects} \autocite{TQUADRAT_ORG_FOUNDATION_OBJECTS} from the package \lstinline|org.tquadrat.foundation.lang|\index{org.tquadrat.foundation.lang} that also provides reimplementations of the methods from \lstinline|java.util.Objects|\index{java.util!Objects}; these methods throw now \lstinline|NullArgumentException|\index{org.tquadrat.foundation.exception!NullArgumentException} instead of \lstinline|NullPointerException|\index{java.lang!NullPointerException}.
-
-That utility class provides some more methods that support the validation of arguments; for the details, refer to \autocite{TQUADRAT_ORG_FOUNDATION_OBJECTS}.
-
-\begin{itemize}
-\item{\lstinline|checkFromIndexSize()|\autocite{TQUADRAT_ORG_FOUNDATION_OBJECTS:checkFromIndexSize}\index{org.tquadrat.foundation.lang!Objects!checkFromIndexSize()} Checks if a \lstinline|fromIndex| value fits into a given range for a given size of a sub-range.
-
-\index{org.tquadrat.foundation.lang!Objects!checkFromIndexSize()}\index{java.util!Arrays!copyOfRange()}\index{org.tquadrat.foundation.lang!Objects!requireNonNullArgument()}
-\begin{lstlisting}
-public final byte [] cutOut( final byte [] source, final int fromIndex, final int size )
-{
-    final var retValue = copyOfRange( requireNonNullArgument( source ), checkFromIndexSize( fromIndex, size, source.length ), fromIndex + size );
-	 
-    //---* Done *----------------------------------------------------
-    return retValue;
-}   //  cutOut()
-\end{lstlisting}
-
-The method \lstinline|Arrays::copyOfRange|\autocite{ORACLE_DOC_ARRAYS:copyOfRange}\index{java.util!Arrays!copyOfRange()} will of course check the arguments by itself, but the main goal of the sample code above is to illustrate how to use the methods from \lstinline|Objects|.}
-
-\item{\lstinline|checkFromToIndex()|\autocite{TQUADRAT_ORG_FOUNDATION_OBJECTS:checkFromToIndex}\index{org.tquadrat.foundation.lang!Objects!checkFromToIndex()} Checks if a \lstinline|fromIndex| and a \lstinline|toIndex| value fits into a given range.
-\index{org.tquadrat.foundation.lang!Objects!checkFromToIndex()}\index{java.util!Arrays!copyOfRange()}\index{org.tquadrat.foundation.lang!Objects!requireNonNullArgument()}
-\begin{lstlisting}
-public final byte [] cutOut( final byte [] source, final int fromIndex, final int toIndex )
-{
-    final var retValue = copyOfRange( requireNonNullArgument( source ), checkFromToIndex( fromIndex, toIndex, source.length ), toIndex );
-	 
-    //---* Done *----------------------------------------------------
-    return retValue;
-}   //  cutOut()
-\end{lstlisting}}
-
-\item{\lstinline|checkIndex()|\autocite{TQUADRAT_ORG_FOUNDATION_OBJECTS:checkIndex}\index{org.tquadrat.foundation.lang!Objects!checkIndex()} Checks if the given value is within the bounds of the range from 0 (inclusive) to the given length (exclusive).
-
-\index{org.tquadrat.foundation.lang!Objects!checkIndex()}
-\begin{lstlisting}
-public final void setAge( final int age ) 
-{ 
-    m_Age = checkIndex( age, MAX_AGE + 1 ); 
-}   //  setAge()
-\end{lstlisting}}
-
-\item{\lstinline|require()|\autocite{TQUADRAT_ORG_FOUNDATION_OBJECTS:require}\index{org.tquadrat.foundation.lang!Objects!require()} Applies a given validation on the given value, and if that validation fails, a \lstinline|ValidationException|\index{org.tquadrat.foundation.exception!ValidationException} with a specified message is thrown. For the check on argument, prefer \lstinline|requireValidArgument()|\autocite{TQUADRAT_ORG_FOUNDATION_OBJECTS:requireValidArgument}\index{org.tquadrat.foundation.lang!Objects!requireValidArgument()}, this method is more feasible for the check on return values.
-\index{org.tquadrat.foundation.lang!Objects!require()}
-\begin{lstlisting}
-final var connection = require( obtainConnection(), "Connection is closed", Connection::isOpen );
-\end{lstlisting}}
-
-\item{\lstinline|requireNonNull()|\autocite{TQUADRAT_ORG_FOUNDATION_OBJECTS:requireNonNull}\index{org.tquadrat.foundation.lang!Objects!requireNonNull()} This message throws a \lstinline|ValidationException| when the given argument is \lstinline|null|. For the \lstinline|null| check on arguments, you should prefer \lstinline|requireNonNullArgument()|\index{org.tquadrat.foundation.lang!Objects!requireNonNullArgument()}, this method is more feasible for the \lstinline|null| check on the return value of a method. 
-\index{java.lang!Class!getResourceAsStream()}\index{org.tquadrat.foundation.lang!Objects!requireNonNull()}\index{org.tquadrat.foundation.util!StringUtils!format()}
-\begin{lstlisting}
-final var configFileName = "config.file";
-final var resourceStream = requireNonNull( getClass().getResourceAsStream( configFileName ), () -> format( "Cannot open resource '%s'", configFileName ) );
-\end{lstlisting}}
-
-\item{\lstinline|requireValidArgument()|\autocite{TQUADRAT_ORG_FOUNDATION_OBJECTS:requireValidArgument}\index{org.tquadrat.foundation.lang!Objects!requireValidArgument()} Applies a given validation on the given value, and if that validation fails, a \lstinline|ValidationException|\index{org.tquadrat.foundation.exception!ValidationException} with a specified message is thrown.
-\index{org.tquadrat.foundation.lang!Objects!requireValidArgument()}\index{org.tquadrat.foundation.lang!Objects!requireNotBlankArgument()}\index{java.lang!String!toLowerCase()}\index{java.lang!String!toUpperCase()}
-\index{java.util!Locale!ROOT}
-\begin{lstlisting}
-private final boolean checkPassword( final String password )
-{
-    final var retValue = (requireNotBlankArgument( password, "password" ).length() > 8)
-        && containsDigit( password )
-        && containsPunctuation( password )
-        && !password.equals( password.toLowerCase( ROOT )
-        && !password.equals( password.toUpperCase( ROOT );
-        	 
-    //---* Done *----------------------------------------------------
-    return retValue;
-}   //  checkPassword()
-
-public final void setPassword( final String password )
-{
-    m_Password = requireValidArgument( password, "password", this::checkPassword );
-}   //  setPassword()
-\end{lstlisting}
-
-Similar methods exist for the primitive types \lstinline|double|\index{org.tquadrat.foundation.lang!Objects!requireValidDoubleArgument()}, \lstinline|int|\index{org.tquadrat.foundation.lang!Objects!requireValidIntArgument()} and \lstinline|long|\index{org.tquadrat.foundation.lang!Objects!requireValidLongArgument()}.}
-\end{itemize}
-
-You may have noticed that I always use \lstinline|isNull()|\autocite{ORACLE_DOC_OBJECTS:isNull}\index{java.util!Objects!isNull()} and \lstinline|nonNull()|\autocite{ORACLE_DOC_OBJECTS:nonNull}\index{java.util!Objects!nonNull()} from \lstinline|java.util.Objects|\index{java.util!Objects} instead of \lstinline|… == null| and \lstinline|… != null|. I think that the method calls are easier to read than the \verb#==# and \verb#!=# operators. Both methods are also defined in \lstinline|org.tquadrat.foundation.lang.Objects|\autocite{TQUADRAT_ORG_FOUNDATION_OBJECTS}\index{org.tquadrat.foundation.lang!Objects!isNull()}\index{org.tquadrat.foundation.lang!Objects!nonNull()}.
-
-%------------------------------------------------------------------------------
-
-\subsection{Delegating the Validation}
-It is possible to delegate the argument check to another method, like shown in lines~20 and 23:
-\index{java.util!Objects!isNull()}\index{java.lang!IllegalArgumentException}
-\begin{lstlisting}[numbers=left]
-public final class MyClass
-{
-    public MyClass( final String value )
-    {
-        if( isNull( value ) ) throw new IllegalArgumentException( "value is null" );
-        
-        m_Value = value;
-    }   //  MyClass()
-    
-    public final void myMethod( final String value )
-    {
-        if( isNull( value ) ) throw new IllegalArgumentException( "value is null" );
-        
-        if( value.equals( m_Value ) ) …
-    }   //  myMethod()
-    
-    public static final MyClass myFactory( final String value1, final String value2 )
-    {
-    	//---* Null check is done by constructor *----------------------
-    	final var retValue = new MyClass( value1 );
-    	
-    	//---* Null check is done by myMethod() *-----------------------
-    	retValue.myMethod( value2 );
-    }   //  myFactory()
-}
-//  class MyClass
-\end{lstlisting}
-The comments as in lines~19 and 22 are mandatory.
-
-%------------------------------------------------------------------------------
-\subsection{Foreign Code}\label{sec:ForeignCode}
-The methods and constructors from external libraries (but also from the Java Runtime library) may still throw a \lstinline|NullPointerException| if called with a \lstinline|null| argument, but we are not allowed to catch that exception …
-
-This means that we have to check the values of the arguments on \lstinline|null| \textit{before} we call a method or a constructor from that foreign code:
-\begin{lstlisting}
-final var partialArray = copyOfRange( requireNonNull( source ), fromIndex, toIndex );
-\end{lstlisting}
-
-Or we wrap the call to that 3\textsuperscript{rd} method into a method of our own:
-\begin{lstlisting}
-public final static byte [] copyOfRange( final byte [] source, final int fromIndex, final int toIndex )
-{
-    final var retValue = Arrays.copyOfRange( requireNonNullArgument( source ), checkFromToIndex( fromIndex, toIndex, source.length ), toIndex );
-	 
-    //---* Done *----------------------------------------------------
-    return retValue;
-}   //  copyOfRange()
-\end{lstlisting}
-
-Of course we can also provide a facade class for the foreign stuff, either by extending the classes (if possible), or by wrapping it:
-\begin{lstlisting}
-public final class ForeignFacade extends ForeignClass
-{
-    public ForeignFacade( final String value, final Data data )
-    {
-        super( requireNonNullArgument( value, "value" ), requireNonNullArgument( data, "data" ) );
-    }   //  ForeignFacade()
-    
-    @Override
-    public final void foreignMethod( final String value, final Data data )
-    {
-        super.foreignMethod( requireNonNullArgument( value, "value" ), requireNonNullArgument( data, "data" ) );
-    }   //  foreignMethod()
-}
-//  class ForeignFacade
-
-public final class ForeignWrapper
-{
-    private final ForeignClass m_WrappedInstance;
-	
-    public ForeignWrapper( final String value, final Data data )
-    {
-        m_WrappedInstance = new ForeignClass( requireNonNullArgument( value, "value" ), requireNonNullArgument( data, "data" ) );
-    }   //  ForeignWrapper()
-    
-    @Override
-    public final void foreignMethod( final String value, final Data data )
-    {
-        m_WrappedInstance.foreignMethod( requireNonNullArgument( value, "value" ), requireNonNullArgument( data, "data" ) );
-    }   //  foreignMethod()
-}
-//  class ForeignWrapper
-\end{lstlisting}
-
-Regarding other validations, you can decide that your code will either perform them, too, before calling the foreign code, or that your code catches the respective exceptions and wraps them into an \lstinline|IllegalArgumentException| or a \lstinline|ValidationException|, or you just go with the exceptions from that 3\textsuperscript{rd} party code\footnote{In the latter case, you should check whether the foreign code will be consistent in this regard; if not, you should prefer one of the other two options.}.
-
-%------------------------------------------------------------------------------
-
-\subsection{Assertions}\label{sec:Assertions}
-Java~1.4 introduced the new keyword \lstinline|assert|\autocite{ORACLE_DOC_LANGUAGE_SPECIFICATION:Assert} to the language. At first glance, this looks like the appropriate argument-checking feature – but~… 
-\begin{quote}
-“[…]Java's assert keyword is unique in two very interesting ways:
-
-\begin{enumerate}
-\item{The intended use of this keyword is for test environments, or for temporarily performing debugging routines on production systems. No other keyword is targeted toward testing and debugging in the same way as the Java assert statement.}
-\item{The Java assert keyword is ignored when the Java Virtual Machine (JVM) is run using a default configuration. At startup, a special enableassertions runtime variable must be passed to the JVM as a command-line argument in order for code associated with with a Java assert to be executed. There is no other keyword in the Java language that is disabled by default at runtime.}
-\end{enumerate}
-[…]”\\ Cameron McKenzie, TechTarget\autocite{SERVERSIDE:JavaAssert}
-\end{quote}
-
-The validation of arguments and return values has to be active also in production, not only during test, and it should not be possible to switch off that validation. Therefore \lstinline|assert| is not suitable for general validation. 
-
-As said in \jls\autocite{ORACLE_DOC_LANGUAGE_SPECIFICATION:Assert}:
-\begin{quote}
-“[Because they can be disabled], assertions should not be used for argument checking in \lstinline|public| methods. Argument checking is typically part of the contract of a method, and this contract must be upheld whether assertions are enabled or disabled.
-
-A secondary problem with using assertions for argument checking is that erroneous arguments should result in an appropriate run-time exception […]. An assertion failure will not throw an appropriate exception. Again, it is not illegal to use assertions for argument checking on public methods, but it is generally inappropriate. It is intended that \lstinline|AssertionError|\index{java.lang!AssertionError} never be caught, but it is possible to do so, thus the rules for \lstinline|try| statements should treat assertions appearing in a \lstinline|try| block similarly to the current treatment of throw statements.”
-\end{quote}
-
-Because it is acceptable to omit the validation for \lstinline|private| methods and constructors, when the \textit{caller} guarantees that the arguments are valid, you should add \lstinline|assert| statements here that check the arguments\autocite{ORACLE_DOC_ASSERTIONS}. These are active during the testing phase, verifying that the caller will really invoke the method with valid arguments only, but switched off in production.
-
-This can look like this:
-\begin{lstlisting}
-public final class MyClass
-{
-    private MyClass( final String value )
-    {
-        assert nonNull( value ) : "value is null";
-        
-        m_Value = value;
-    }   //  MyClass()
-    
-    private final void myMethod( final String value )
-    {
-        assert nonNull( value ) : "value is null";
-        
-        if( value.equals( m_Value ) ) …
-    }   //  myMethod()
-    
-    public static final Optional<MyClass> myFactory( final String value1, final String value2 )
-    {
-    	final var retValue = Optional.ofNullable( nonNull( value1 ) ? new MyClass( value1 ) : null ); 
-    	if( nonNull( value2 ) ) retValue.ifPresent( v -> v.myMethod( value2 ) );
-    	
-    	//---* Done *---------------------------------------------------
-    	return retValue;
-    }   //  myFactory()
-}
-//  class MyClass
-\end{lstlisting}
-
-In the same way you can check the values returned by method calls, in particular those returned by methods from foreign code. But you should not use \lstinline|assert| to check results that depend from external conditions, like the existence of files or whether a connection attempt was successful.
-
 %------------------------------------------------------------------------------
 
 \section{Extending Classes, Overriding Methods}\label{sec:ExtendingClassesOverridingMethods}
@@ -4002,772 +3462,6 @@ It does not matter if we talk about properties (instance variables) or \lstinlin
 Constants are the only exception, obviously, because a constant is explicitly defined as a \lstinline|public static final| field.
 
 To read more about encapsulation in general, refer to chapter \tqvref{sec:EncapsulationWithModules}.
-
-%------------------------------------------------------------------------------
-
-\section{Value Types}\label{sec:ValueTypes}
-Basically, we distinguish two types of ‘Value Types’: first there are the ‘Domain Value Types’, and then we have ‘Dimensioned Values’.
-
-\subsubsection{Principles}
-\begin{enumerate}[label=P\arabic*.]
-\item{Value types are immutable\index{immutable type}.
-
-Once created, a value type instance cannot be modified, like a number.}
-
-\item{A value type instance has to be validated on creation.
-
-Once instantiated, the value type instance remains valid.}
-\end{enumerate}
-
-Assume the following specification: “A person is identified by an alpha-numeric id with seven places; the first place has to be a letter, all other places can be letters and digits; only capital letters are allowed, but not ‘I’, ‘J’, ‘O’ and ‘Q’."
-
-Next, you have to provide the definition for the class \lstinline|Person| that holds the id, the last name, the first name and a list of contacts, represented by the ids of those persons.
-
-The constructor for that class may look like this:
-\index{org.tquadrat.foundation.lang!Objects!requireValidArgument()}\index{org.tquadrat.foundation.lang!Objects!requireNotBlankArgument()}\index{org.tquadrat.foundation.lang!Objects!requireNonNullArgument()}\index{org.tquadrat.foundation.util!StringUtils!format()}\index{java.util!Collection!add()}
-\begin{lstlisting}
-public Person( final String id, final String lastName, final String firstName, final String... contactIds )
-{
-    m_Id = requireValidArgument( id, "id", this::validatePersonId );
-    m_LastName = requireNotBlankArgument( lastName, "lastName" );
-    m_FirstName = requireNotBlankArgument( firstName, "firstName" );
-    var counter = 0;
-    for( final var contactId : requireNonNullArgument( contactIds, "contactIds" ) )
-    {
-        m_ContactIds.add( requiredValidArgument( contactId, format( "contactIds [%d]", counter++ ), this::validatePersonId ) );
-    }
-}   //  Person()
-\end{lstlisting}
-
-When you call that constructor, there are a lot of strings on the arguments list, and when you miss a name, suddenly the new person got the person id of a contact as its first name. This problem was already discussed in the chapters \tqfullvref{sec:SwapToCompilerErrors}, \tqfullref{sec:MultipleSameTypeArgs} and \tqfullvref{sec:GenericParameterTypes}, and using value types were suggested as a solution.
-
-Another issue is that you have to validate the provided person ids before storing them. Most probably this happened already elsewhere, perhaps already several times, but the constructor is public and you have to do it here again. Of course you can provide (and you should do!) the validation method through a utility class\index{class!utility class}, but it still costs time and CPU cycles.
-
-Using a value type – in this case, a ‘domain value type’ as it is defined for a specific problem domain – could solve this:
-\index{java.lang!Comparable}\index{java.lang!Comparable!compareTo()}\index{java.lang!String!compareTo()}\index{org.tquadrat.foundation.lang!Objects!requireValidArgument}\index{java.lang!Object!toString()}\index{java.lang!Object!clone()}\index{java.lang!CloneNotSupportedException}\index{org.tquadrat.foundation.exception!UnexpectedExceptionError}\index{java.lang!Object!toString()}
-\begin{lstlisting}[numbers=left,caption={Value Type ‘PersonId’}]
-public record PersonId( String id ) implements Cloneable, Comparable<PersonId>
-{
-        /*--------------*\
-    ====** Constructors **===========================================
-        \*--------------*/
-    public PersonId { requireValidArgument( id, "id", this::validate ); }
-    
-        /*---------*\    
-    ====** Methods **================================================
-        \*---------*/
-    @Override
-    public final PersonId clone()
-    {
-        final PersonId retValue;
-        try
-        {
-            retValue = (PersonId) super.clone();                                
-        }
-        catch( final CloneNotSupportedException e )
-        {
-            throw new UnexpectedExceptionError( e );
-        }
-
-        //---* Done *------------------------------------------------
-        return retValue;
-    }   //  clone()
-        
-    @Override
-    public final int compareTo( final PersonId o )
-    {
-        return id.compareTo( o.id );
-    }   //  compareTo()
-    
-    @Override
-    public final String toString() { return id; }
-        
-    private final boolean validate( final String id )
-    {
-        …
-    }   //  validate()
-}
-//  record PersonId
-\end{lstlisting}
-
-Implementing the \lstinline|PersonId| as a \lstinline|record| has some advantages\autocite{Eckel:JavaRecords}: it provides working implementations for the methods \lstinline|equals()|\autocite{ORACLE_DOC_OBJECT:equals}\index{java.lang!Object!equals()} and \lstinline|hashCode()|\autocite{ORACLE_DOC_OBJECT:hashCode}\index{java.lang!Object!hashCode()} from \lstinline|java.lang.Object|\autocite{ORACLE_DOC_OBJECT_CLASS}\index{java.lang!Object} as well as an accessor method for the raw string representing the id. You need to implement only the methods \lstinline|clone()|\autocite{ORACLE_DOC_OBJECT:clone}\index{java.lang!Object!clone()}, \lstinline|toString()|\autocite{ORACLE_DOC_OBJECT:toString}\index{java.lang!Object!toString()}\footnote{A record provides also an implementation of \lstinline|toString()| but that is not feasible for our purpose here.} and \lstinline|compareTo()|\autocite{ORACLE_DOC_COMPARABALE:compareTo}\index{java.lang!Comparable!compareTo()}\footnote{from the interface \lstinline|java.lang.Comparable|\autocite{ORACLE_DOC_COMPARABALE_INTERFACE}\index{java.lang!Comparable}} – the latter allows to sort instances of \lstinline|PersonId| according to their natural order.
-
-With this new type, we can declare the constructor \lstinline|Person| like this:
-\index{org.tquadrat.foundation.lang!Objects!requireNotBlankArgument()}\index{org.tquadrat.foundation.lang!Objects!requireNonNullArgument()}\index{java.util!Collection!add()}\index{java.util!Arrays!stream()}\index{java.util.stream!Stream!filter()}\index{java.util.stream!Stream!forEach()}\index{org.tquadrat.foundation.lang!Objects!nonNull()}
-\begin{lstlisting}
-public Person( final PersonId id, final String lastName, final String firstName, final PersonId... contactIds )
-{
-    m_Id = requireNonNullArgument( id, "id" );
-    m_LastName = requireNotBlankArgument( lastName, "lastName" );
-    m_FirstName = requireNotBlankArgument( firstName, "firstName" );
-    stream( requireNonNullArgument( contactIds, "contactIds" ) )
-        .filter( Objects::nonNull )
-        .forEach( m_ContactIds::add );
-}   //  Person()
-\end{lstlisting}
-
-Most domain value types follow the same a pattern as \lstinline|PersonId| here: they are  not much more than a wrapper around a simple value; is not always a \lstinline|String|, you can also wrap a \lstinline|UUID|\autocite{ORACLE_DOC_UUID_CLASS}\index{java.util!UUID} or a numerical value.
-
-A ‘dimensioned value’ is similar to a domain value type, but the purpose is slightly different. Consider the following class:
-\index{org.tquadrat.foundation.lang!Objects!requireValidDoubleArgument()}\index{java.util!Arrays!sort()}
-\begin{lstlisting}
-public final class CardboardBox
-{
-    final double m_Height;
-    final double m_Length;
-    final double m_Width;
-    
-    public CardboardBox( final double height, final double length, final double width )
-    {
-        final var values = new double [] 
-        { 
-            requireValidDoubleArgument( height, "height", h -> h > 0.0 ),
-            requireValidDoubleArgument( length, "length", l -> l > 0.0 ),
-            requireValidDoubleArgument( width, "width", w -> w > 0.0 )
-        }
-        sort( values );
-        m_Height = values [2];
-        m_Length = values [0];
-        m_Width = values [1];
-    }   //  CardboardBox()
-}
-//  class CardboardBox
-\end{lstlisting}
-
-Again, the signature\index{signature} of the constructor contains multiple formal parameters of the same type, but we solved the problem here by rearranging them in the body of the constructor.
-
-The real issue with this constructor is different: from the code, we cannot see how large a cardboard box is~… The instance that you create with
-\begin{lstlisting}
-final var box = new CardboardBox( 1.0, 2.5, 4.0 );
-\end{lstlisting}
-can be as tiny as a matchbox or big enough for an aircraft carrier – because we do not know the dimensions for the given arguments. Of course, they could be written to the specification, perhaps you have added this information to the documentation comment for the class, or even to that for the constructor, but it is still error prone.
-
-A solution may look like this:
-\index{org.tquadrat.foundation.lang!Objects!requireNonNullArgument()}\index{org.tquadrat.foundation.lang!Objects!requireValidDoubleArgument()}\index{org.tquadrat.foundation.util!StringUtils!format()}\index{java.lang!Comparable}\index{java.lang!Comparable!compareTo()}\index{java.lang!Double!compare()}\index{java.lang!Object!toString()}\index{java.lang!Object!clone()}\index{java.lang!CloneNotSupportedException}\index{org.tquadrat.foundation.exception!UnexpectedExceptionError}\index{java.lang!Object!toString()}
-\begin{lstlisting}[numbers=left,caption={Dimensioned Value Length}]
-public record Length( Dimension dimension, double value ) implements Cloneable, Comparable<Length>
-{
-        /*---------------*\
-    ====** Inner Classes **==========================================
-        \*---------------*/
-    public enum Dimension
-    {
-            /*------------------*\
-        ====** Enum Declaration **===================================
-            \*------------------*/
-        MILLIMETER(     1.0, "mm" ),
-        CENTIMETER(    10.0, "cm" ),
-        METER     ( 1_000.0, "m" );
-
-            /*------------*\
-        ====** Attributes **=========================================
-            \*------------*/
-        private final double m_Factor;
-        private final String m_Unit;
-
-            /*--------------*\
-        ====** Constructors **=======================================
-            \*--------------*/
-        private Dimension( final double factor, final String unit )
-        {
-            m_Factor = factor;
-            m_Unit = unit;
-        }   //  Dimension()
-
-            /*---------*\
-        ====** Methods **============================================
-            \*---------*/
-        public final double factor() { return m_Factor; }
-        public final String unit() { return m_Unit; }
-    }
-    //  enum Dimension
-
-        /*--------------*\
-    ====** Constructors **===========================================
-        \*--------------*/
-    public Length
-    {
-        requireNonNullArgument( dimension, "dimension" );
-        value = requireValidDoubleArgument( value, "value", v -> v > 0.0 ) * dimension.factor();
-    }   //  Length()
-
-        /*---------*\
-    ====** Methods **================================================
-        \*---------*/
-    @Override
-    public final Length clone()
-    {
-        final Length retValue;
-        try
-        {
-            retValue = (Length) super.clone();
-        }
-        catch( final CloneNotSupportedException e )
-        {
-            throw new UnexpectedExceptionError( e );
-        }
-
-        //---* Done *------------------------------------------------
-        return retValue;
-    }   //  clone
-    
-    @Override
-    public final int compareTo( final Length o ) { return Double.compare( value, o.value ); }
-    
-    /**
-     *  Factory method for your convenience …
-     */
-    public static final length( final double value, final Dimension dimension )
-    {
-        return new Length( value, dimension );
-    }   //  length()
-    
-    @Override
-    public final String toString() { return format( "%2$f %1$s", dimension.unit(), value( dimension() ) ); }
-    
-    public final double value( final Dimension otherDimension ) 
-    { 
-        final var retValue = value / requireNonNullArgument( otherDimension, "otherDimension" ).factor(); 
-        
-        //---* Done *------------------------------------------------
-        return retValue;
-    }   //  value()
-}
-//  record Length
-\end{lstlisting}
-
-Now \lstinline|CardboardBox| would look like this:
-\index{org.tquadrat.foundation.lang!Objects!requireValidDoubleArgument()}\index{java.util!Arrays!sort()}
-\begin{lstlisting}
-public final class CardboardBox
-{
-    final Length m_Height;
-    final Length m_Length;
-    final Length m_Width;
-    
-    public CardboardBox( final Length height, final Length length, final Length width )
-    {
-        final var values = new Length [] 
-        { 
-            requireNonNullArgument( height, "height" ),
-            requireNonNullArgument( length, "length" ),
-            requireNonNullArgument( width, "width" )
-        }
-        sort( values );
-        m_Height = values [2];
-        m_Length = values [0];
-        m_Width = values [1];
-    }   //  CardboardBox()
-}
-//  class CardboardBox
-\end{lstlisting}
-
-and we can write for a new instance:
-\begin{lstlisting}
-final var box = new CardboardBox( length( 1.0, MILLIMETER ), length( 2.5, MILLIMETER ), length( 4.0, MILLIMETER ) );
-\end{lstlisting}
-
-Obviously, the resulting box is even smaller than a regular matchbox~…
-
-Another advantage is that you have to change your code only at one single location if you have to support also inch and foot as valid units: you just add the appropriate enum values to \lstinline|Length.Dimension|.
-
-%------------------------------------------------------------------------------
-
-\section{Accessing Fields or Methods using Reflection}\label{sec:Reflection}
-“Reflection”\index{reflection} is a feature in the Java programming language that allows an executing Java program to examine or “\textit{introspect}”\index{introspection|see {reflection}} upon itself, and manipulate internal properties of the program. For example, it's possible for a Java class to obtain the names of all its members and display them.
-
-The ability to examine and manipulate a Java class from within itself may not sound like very much, but in other programming languages this feature simply doesn't exist. For example, there is no way in a PASCAL\index{PASCAL}, C\index{C}, or C++\index{C++} program to obtain information about the functions defined within that program.
-
-Reflection\index{reflection} is mainly implemented by the interfaces/classes
-\begin{itemize}[nosep]
-\item{\lstinline|java.lang.Class|\autocite{ORACLE_DOC_CLASS_CLASS}\index{java.lang!Class}}
-\item{\lstinline|java.lang.Package|\autocite{ORACLE_DOC_PACKAGE_CLASS}\index{java.lang!Package}}
-\item{\lstinline|java.lang.Module|\autocite{ORACLE_DOC_MODULE_CLASS}\index{java.lang!Module}}
-\item{\lstinline|java.lang.annotation.Annotation|\autocite{ORACLE_DOC_ANNOTATION_INTERFACE}\index{java.lang.annotation!Annotation}}
-\item{\lstinline|java.lang.reflect.Constructor|\autocite{ORACLE_DOC_CONSTRUCTOR_CLASS}\index{java.lang.reflect!Constructor}}
-\item{\lstinline|java.lang.reflect.Method|\autocite{ORACLE_DOC_METHOD_CLASS}\index{java.lang.reflect!Method}}
-\item{\lstinline|java.lang.reflect.Field|\autocite{ORACLE_DOC_FIELD_CLASS}\index{java.lang.reflect!Field}}
-\item{\lstinline|java.lang.reflect.Array|\autocite{ORACLE_DOC_ARRAY_CLASS}\index{java.lang.reflect!Array}}
-\end{itemize}
-and their superclasses/superinterfaces.
-
-The class diagram shows only an excerpt of the whole API:
-
-\begin{center}
-% Generated by "dot -Tjpg -y reflection.gv > reflection.jpg"
-\includegraphics[scale=1.0]{reflection}
-\end{center}
-
-%------------------------------------------------------------------------------
-
-\subsubsection{Principles}
-\begin{enumerate}[label=P\arabic*.]
-\item{First of all, in production code you should avoid to use Reflection\index{reflection} whenever possible. Just do not use it!
-
-One reason is that accessing a field or a method via Reflection\index{reflection} causes some overhead that decreases a program’s performance. 
-
-Next, such code is usually not easy to read or to understand, not only because of all the necessary error handling code around it.
-
-But as always, there are a few exceptions: if your project is to write a programming tool – a code generator, an IDE, a code checker – or an annotation processor, you cannot avoid Reflection\index{reflection}. It is also useful for the implementation of some unit tests\index{unit test}\footnote{Although one could argue that tests are not production code.}.
-
-Next, some factory methods for arrays and/or generic types also require the use of Reflection\index{reflection}.}
-
-\item{The Reflection\index{reflection} types may cause errors that are difficult to debug when used in public APIs.
-
-Most problems with instances of these types will reveal only at runtime; also refer \tqfullvref{sec:SwapToCompilerErrors}), therefore they should not be used as parameter or return types. Of course this restriction does not apply for programming tools or test code.}
-
-\item{Do not use Reflection\index{reflection} to circumvent access restrictions.
-
-The designer of a class made a method \lstinline|private| for some reason, so it is usually a bad idea to use Reflection\index{reflection} to invoke this method from the outside. Again, unit tests\index{unit test} could be an exception. Refer to chapter \tqvref{sec:ChangesThroughReflection} that discusses a scenario where this went wrong.}
-
-\item{When using modules\autocite{OPENJDK:ProjectJigsaw}\index{Java Platform Module System}, the results of calls to the Reflection\index{reflection} APIs get unpredictable.
-
-As long as these calls refer to classes within the same module, they behave as expected (mainly as before Java~9), but for classes from foreign modules, some results can be fairly surprising. Of course these results are not random, they still follow some strict rules. Nevertheless, they depend on the module definitions and on some command line arguments that can override those definitions.}
-\end{enumerate}
-
-%------------------------------------------------------------------------------
-
-\subsection{Callback Methods}
-A callback is used by a server to report an event to a client; in Java, you will usually implement this through dedicated interfaces. A common pattern for this is the listener pattern that can be implemented in Java like this\footnote{I omitted all error handling code, and some synchronisation would be required, too, but both would not help to understand the pattern}:
-\index{java.util!EventListener}
-\begin{lstlisting}
-public interface AnEventListener extends EventListener
-{
-    /**
-     *  The callback method.
-     *
-     *  @param  event   The event.
-     */
-    public void receiveEvent( final MyEvent event );
-}
-//  interface AnEventListener
-\end{lstlisting}
-
-\begin{lstlisting}
-public interface AnEventSource
-{
-    public void addListener( final AnEventListener listener );
-    public void removeListener( final AnEventListener listener );
-}
-//  interface AnEventSource
-\end{lstlisting}
-
-\index{java.util!EventObject}
-\begin{lstlisting}
-public final class MyEvent extends EventObject
-{
-    public MyEvent( final AnEventSource source )
-    {
-        super( source );
-    }   MyEvent()
-}
-//  class MyEvent
-\end{lstlisting}
-A real event object would have some payload in addition to the source, but for the purpose to explain the basic pattern, I omitted that, too.
-
-\index{java.util!List}\index{java.util!List!add()}\index{java.util!ArrayList}\index{java.lang!Override}\index{java.util!List!remove()}
-\begin{lstlisting}
-public final class MyEventSource implements AnEventSource
-{
-    private final List<AnEventListener> m_Listeners = new ArrayList<>();
-    
-    @Override
-    public final void addListener( final AnEventListener listener )
-    {
-        m_Listeners.add( listener );
-    }   //  addListener()
-    
-    @Override
-    public final void removeListener( final AnEventListener listener )
-    {
-        m_Listeners.remove( listener );
-    }   //  removeListener()
-    
-    private final void sendEvent()
-    {
-        final var event = new MyEvent( this );
-        for( final var listener : m_Listeners )
-        {
-            listener.receiveEvent( event );
-        }
-    }   //  sendEvent()
-}
-//  class MyEventSource
-\end{lstlisting}
-
-\index{java.lang!Override}
-\begin{lstlisting}
-public final class MyEventListener implements AnEventListener
-{
-    public final void registerToSource( final AnEventSource source )
-    {
-        source.addListener( this );
-    }	//	registerToSource()
-
-    @Override    
-    public final void receiveEvent( final MyEvent event )
-    {
-        // Respond to the event …
-    }   // receiveEvent()
-}
-//  class MyEventListener
-\end{lstlisting}
-
-A lot of code~… but the good thing is, that problems with the definition will be detected by the compiler.
-
-But what if instances of already existing classes should be used as the event listener? Classes that do not share a common superclass and that does not expose the callback method in a convenient interface\footnote{Another scenario would be that your are too lazy to write all that code~…}. In C\index{C} and C++\index{C++}, you could solve this with a method pointer, and in Java, Reflection\index{reflection} seems to be the solution.
-
-Such an already existing “listener” class may look like this:
-\begin{lstlisting}
-public final class AListener
-{
-    /**
-     *  The method that we want to use as the callback method.
-     */
-    public final void update() { /* Do something */ }
-}
-//  class AListener
-\end{lstlisting}
-
-And you could implement the “event source” class like this:
-\index{java.util!Map}\index{java.util!Map!put()}\index{java.util!Map!entrySet()}\index{java.util!IdentityHashMap}\index{java.lang!Object}\index{java.lang.reflect!Method}\index{java.lang!Object!getClass()}\index{java.lang!Class!getMethod()}\index{java.lang!NoSuchMethodException}\index{java.lang!IllegalArgumentException}\index{java.util!Map.Entry!getKey()}\index{java.util!Map.Entry!getValue()}\index{java.lang.reflect!Method!invoke()}\index{java.lang!IllegalAccessException}\index{java.lang.reflect!InvocationTargetException}\index{java.lang!AssertionError}\index{java.lang!Throwable!getCause()}\index{org.tquadrat.foundation.exception!UnexpectedExceptionError}
-\begin{lstlisting}
-public final class MySource
-{
-    private final Map<Object,Method> m_Listeners = new IdentityHashMap<>();
-    
-    public final void addListener( final Object listener )
-    {
-        try
-        {
-            final var method = listener.getClass().getMethod( "update" );
-            m_Listeners.put( object, method );
-        }
-        catch( final NoSuchMethodException e )
-        {
-            throw new IllegalArgumentException( "Not a valid listener!" );
-        }
-    }   //  addListener()
-    
-    private final void sendEvent()
-    {
-        for( final var entry : m_Listeners.entrySet() )
-        {
-            try
-            {
-                entry.getValue().invoke( entry.getKey() );
-            }
-            catch( final IllegalAccessException e )
-            {
-                /*
-                 * update() is public.
-                 */
-                throw new UnexpectedExceptionError( e );
-            }
-            catch( final InvocationTargetException e )
-            {
-                switch( e.getCause() )
-                {
-                    case null -> throw new UnexpectedExceptionError( e );
-                    case RuntimeException re -> throw re;
-                    case Error error -> throw error;
-                    default -> throw new UnexpectedExceptionError( e.getCause() );
-                }
-            }
-        }
-    }   //  sendEvent()
-}
-//  class MySource
-\end{lstlisting}
-
-Unfortunately, the compiler cannot check anything here, if something is wrong, you will get to know it during runtime – if ever.
-
-But since Java~8, there is an alternative; you can write the class \lstinline|MySource| like this:
-\index{java.util!List}\index{java.util!List!add()}\index{java.util!ArrayList}\index{java.lang!Runnable}\index{org.tquadrat.foundation.exception!NullArgumentException}\index{java.lang!IllegalArgumentException}\index{java.lang!Runnable!run()}
-\begin{lstlisting}
-public final class MySource
-{
-    private final List<Runnable> m_Listeners = new ArrayList<>();
-    
-    public final void addListener( final Object listener )
-    {
-        switch( listener )
-        {
-            case null -> throw new NullArgumentException( "listener" );
-            case AListener aListener -> m_Listeners.add( aListener::update );
-            default -> throw new IllegalArgumentException( "Not a valid listener!" );
-        }
-    }   //  addListener()
-    
-    private final void sendEvent()
-    {
-        // No boiler plate error handling required!!
-        for( final var listener : m_Listeners )
-        {
-            listener.run();
-        }
-    }   //  sendEvent()
-}
-//  class MySource
-\end{lstlisting}
-This implementation uses method references\autocite{ORACLE_DOC_LANGUAGE_SPECIFICATION:MethodReference}\index{method reference} that can be checked at compile time.
-
-But although this works, for the listener pattern you should prefer the first approach, because it shows your intent in a much better way. For other use cases, the last one is a good alternative to be used instead of Reflection\index{reflection}.
-
-%------------------------------------------------------------------------------
-
-\subsection{Factory Methods with Reflection}
-Assume you have a class \lstinline|RingBuffer<T>| that has a method \lstinline|RingBuffer::toArray|.
-
-A straight forward implementation of that method would look like this – and it would not compile:
-\index{java.util!Iterator}\index{java.util!Iterator!hasNext()}\index{java.util!Iterator!next()}
-\begin{lstlisting}[numbers=left]
-public final class RingBuffer<T>
-{
-    public final Iterator<T> iterator() { … }
-    public final int size() { … }
-    
-    public final T [] toArray()
-    {
-        // DOES NOT COMPILE!
-        final T [] retValue = new T [size()];
-        var index = 0;
-        for( var iterator = iterator(); iterator.hasNext; ++index )
-        {
-            retValue [index] = iterator.next();
-        }
-        
-        //---* Done *------------------------------------------------
-        return retValue;
-    }   //  toArray()
-}
-//  class RingBuffer
-\end{lstlisting}
-The compiler will complain about line~9 because you cannot instantiate a type variable directly. You can now change the return value of \lstinline|toArray()| to \lstinline|Object []|, or you implement it like this:
-\index{java.util!Iterator}\index{java.util!Iterator!hasNext()}\index{java.util!Iterator!next()}\index{java.util.reflect!Array!newInstance()}\index{java.lang!Object!getClass()}\index{java.lang!Class!getComponentType()}
-\begin{lstlisting}[numbers=left]
-public final class RingBuffer<T>
-{
-    public final Iterator<T> iterator() { … }
-    public final int size() { … }
-    
-    public final T [] toArray( final T [] destination )
-    {
-        final var retValue = destination.length >= size() 
-            ? destination 
-            : (T []) Array.newInstance( destination.getClass().getComponentType(), size() );
-        var index = 0;
-        for( var iterator = iterator(); iterator.hasNext; ++index )
-        {
-            retValue [index] = iterator.next();
-        }
-        
-        //---* Done *------------------------------------------------
-        return retValue;
-    }   //  toArray()
-}
-//  class RingBuffer
-\end{lstlisting}
-
-In line~10, we use Reflection\index{reflection} to~…
-\begin{itemize}[nosep]
-\item{…~get the component type of the \lstinline|destination| argument by calling the method \lstinline|Class::getComponentType|\autocite{ORACLE_DOC_CLASS:getComponentType}\index{java.lang!Class!getComponentType()}}
-\item{…~create the array of that type through a call to \lstinline|Array::newInstance|}\autocite{ORACLE_DOC_ARRAY:newInstance}\index{java.util.reflect!Array!newInstance()}
-\end{itemize}
-
-We know that \lstinline|destination| is an array, because we declared it that way. So we know also that \lstinline|Class::getComponentType| will not return \lstinline|null|. And we know that this new array will be of the right type, for the same reason, therefore the cast will be successful. This implementation of \lstinline|toArray()| will not work without the use of Reflection\index{reflection}.
-
-But why do we need the \lstinline|destination| parameter? Why do not implement it this way:
-\index{java.util!Iterator}\index{java.util!Iterator!hasNext()}\index{java.util!Iterator!next()}\index{java.util.reflect!Array!newInstance()}\index{java.lang!Object!getClass()}
-\begin{lstlisting}[numbers=left]
-public final class RingBuffer<T>
-{
-    public final Iterator<T> iterator() { … }
-    public final int size() { … }
-
-    // Will compile, but sometimes, it does not work …    
-    public final T [] toArray()
-    {
-        final T [] retValue;
-        var index = 0;
-        for( var iterator = iterator(); iterator.hasNext; ++index )
-        {
-            final var entry = iterator.next();
-            if( index == 0 )
-            {
-                retValue = (T []) Array.newInstance( entry.getClass(), size() );
-            }
-            retValue [index] = entry;
-        }
-        
-        //---* Done *------------------------------------------------
-        return retValue;
-    }   //  toArray()
-}
-//  class RingBuffer
-\end{lstlisting}
-
-It would work fine for \lstinline|RingBuffer<String>|, but for \lstinline|RingBuffer<CharSequence>| it will crash – because the call to \lstinline|entry.getClass()|\index{java.lang!Object!getClass()} in line~16 will never return \lstinline|java.lang.CharSequence|\autocite{ORACLE_DOC_CHARSEQUENCE_INTERFACE}\index{java.lang!CharSequence}, therefore \lstinline|Array.newInstance()|\index{java.util.reflect!Array!newInstance()} will not return an array of type \lstinline|T| (equals to \lstinline|java.lang.CharSequence|\index{java.lang!CharSequence} in this case) and the cast will fail – at runtime! This sample shows again how dangerous the use of Reflection\index{reflection} can be.
-
-Refer also to the implementations of \lstinline|Collection::toArray|\index{java.util!Collection!toArray()} here: \autocite{ORACLE_DOC_COLLECTION:toArray1, ORACLE_DOC_COLLECTION:toArray2, ORACLE_DOC_COLLECTION:toArray3}.
-
-%------------------------------------------------------------------------------
-
-\subsection{Using Reflection to write Unit Tests}
-Reflection\index{reflection} allows you to access non-\lstinline|public| members of a class that are usually not accessible by your code. This is considered a “dirty hack” and must not be used in production code. In particular as it may not work properly with modules.
-
-But there are useful applications for this, too: you can and should use it when writing unit tests\index{unit test} for \lstinline|private| or \lstinline|protected| methods that are not made \lstinline|public| for good reasons, and if these methods cannot be tested indirectly.\footnote{The alternative would be to make the method at least \lstinline|protected|, but this would make it (more) visible to the consumers of the API, and perhaps even accessible – but as said, there was a reason why that method was originally \lstinline|private|.}
-
-I recommend to use the following pattern if you want to access a \lstinline|private| method in your unit tests\index{unit test}; first the class under test (\lstinline|MyClass|):
-\index{java.lang!String}\index{java.lang!CharSequence}\index{java.io!IOException}
-\begin{lstlisting}
-public final class MyClass
-{
-    /**
-     *  Does something.
-     *
-     *  @param  value   The value.
-     *  @return The result.
-     *  @throws IOException Something went wrong.
-     */
-    private final String myMethod( final CharSequence value ) throws IOException
-    { 
-        final var retValue = … 
-        
-        //---* Done *------------------------------------------------
-        return retValue;
-    }   //  myMethod()
-}   
-//  class MyClass
-\end{lstlisting}
-
-The test class:
-\index{java.lang!String}\index{java.lang!CharSequence}\index{java.io!IOException}\index{java.lang!Class!getDeclaredMethod()}\index{java.lang.reflect!Method!setAccessible()}\index{java.lang.reflect!Method!invoke()}\index{java.lang!NoSuchMethodException}\index{java.lang!ExceptionInInitializerError}\index{java.lang!String!formatted()}\index{org.tquadrat.foundation.lang!Objects!requireNonNullArgument()}\index{java.lang!IllegalAccessException}\index{java.lang.reflect!InvocationTargetException}\index{java.lang!ClassCastException}\index{java.lang!AssertionError}\index{java.lang!Throwable!getCause()}\index{org.junit.jupiter.api!Assertions!assertTrue()}
-\begin{lstlisting}[numbers=left]
-/**
- *  This class provides some unit tests for
- *  {@link MyClass}.
- */
-public final class TestMyClass
-{
-        /*------------------------*\
-    ====** Static Initialisations **=================================
-        \*------------------------*/
-    /**
-     *  The reference to {@code myMethod()}.
-     */
-    private static final Method METHOD_myMethod;
-    
-    static
-    {
-        final var targetClass = MyClass.class;
-        String methodName;
-        try
-        {
-            methodName = "myMethod";
-            METHOD_myMethod = targetClass.getDeclaredMethod( methodName, CharSequence.class );
-            METHOD_myMethod.setAccessible( true );
-        }
-        catch( final NoSuchMethodException ignored )
-        {
-            throw new ExceptionInInitializerError( "Cannot find method '%s()' in class '%s'".formatted( methodName, targetClass.getName() );
-        }
-    }
-    
-        /*---------*\
-    ====** Methods **================================================ 
-        \*---------*/
-    /**
-     *  Calls
-     *  {@link MyClass#myMethod(CharSequence)}
-     *
-     *  @param  instance    The candidate.
-     *  @param	value   The value.
-     *  @return The result.
-     *  @throws IOException Something went wrong.
-     */
-    protected static final String myMethod( final MyClass instance, final CharSequence value )
-    {
-        final String retValue;
-        try
-        {
-            retValue = (String) METHOD_myMethod.invoke( requireNonNullArgument( instance, "instance" ), value );
-        }
-        catch( final IllegalAccessException | ClassCastException e )
-        {
-            throw new AssertionError( e );
-        }
-        catch( final InvocationTargetException e )
-        {
-            switch( e.getCause() )
-            {
-                case null -> throw new AssertionError( e );
-                case IOException ioe -> throw ioe;
-                default -> throw new AssertionError( e.getCause() );
-            }
-        }
-    }   //  myMethod()   
-    
-    @Test
-    final void testMyMethod() throws Exception
-    {
-        final var candidate = new MyClass();
-        final var result = myMethod( candidate, "" );
-        assertTrue( result instanceof String );
-    }   // testMyMethod()
-}
-//  class TestMyClass  
-\end{lstlisting}
-
-This allows you to call the method \lstinline|MyClass::myMethod| nearly directly; the method \lstinline|TestMyClass::myMethod| behaves in the same way as the original method.
-
-\lstinline|java.lang.AssertionError|\autocite{ORACLE_DOC_ASSERTIONERROR_CLASS}\index{java.lang!AssertionError} is the base class for the errors thrown by JUnit\autocite{JUNIT5}\index{JUnit}.
-
-%------------------------------------------------------------------------------
-
-\subsection{Annotations and Reflection}
-Annotations with their retention policy\autocite{ORACLE_DOC_RETENTIONPOLICY_CLASS,ORACLE_DOC_RETENTION_INTERFACE} set to \verb#RUNTIME# \index{retention policy} “[…] are to be recorded in the class file by the compiler and retained by the VM at run time, so they may be read reflectively.”
-
-To check whether the class of the given object was annotated with a particular annotation, you will use code like that below:
-\index{java.lang.annotation!Annotation}\index{java.util!Optional}\index{java.util!Optional!ofNullable()}\index{java.lang!Object}\index{java.lang!Object!getClass()}\index{java.lang!Class}\index{java.lang!Class!getAnnotation()}\index{java.lang.reflect!AnnotatedElement}\index{java.lang.reflect!AnnotatedElement!getAnnotation()}\index{org.tquadrat.foundation.lang!Objects!requireNonNullArgument()}
-\begin{lstlisting}
-public final <T extends Annotation> Optional<T> retrieveAnnotation( final Object object, final Class<T> annotationClass )
-{
-    final AnnotatedElement annotatedElement = requireNonNullArgument( object, "object" ).getClass(); 
-    final var retValue = retrieveAnnotation( annotatedElement, annotationClass );
-		
-    //---* Done *----------------------------------------------------
-    return retValue;
-}   // retrieveAnnotation()
-
-public final <T extends Annotation> Optional<T> retrieveAnnotation( final AnnotatedElement annotatedElement, final Class<T> annotationClass )
-{
-    final Optional<T> retValue = Optional.ofNullable( requireNonNullArgument( annotatedElement, "annotatedElement" ).getAnnotation( requireNonNullArgument( annotationClass, "annotationClass" ) );
-	
-    //---* Done *----------------------------------------------------
-    return retValue;
-}   // retrieveAnnotation()
-\end{lstlisting}
-
-On the returned object instance you can call the ‘methods’ that had been defined for the given annotation, to get the values that were set with the annotation.
-
-This is used by various popular libraries and frameworks:
-
-\begin{itemize}[nosep]
-\item{For XML\index{XML} parsing: JAXB and its predecessors\index{JAXB} \autocite{ORACLE_DOC_JAXB, ECLIPSE_XML_BINDING}}
-\item{For JSON\index{JSON} parsing: GSON\index{GSON} \autocite{GOOGLE_GSON} and Jackson\index{Jackson} \autocite{FasterXML:Jackson}}
-\item{For WebServices: JAX\_WS\index{JAX\_WS} \autocite{IBM_JAX_WS, ECLIPSE_XML_SERVICES}}
-\item{For ORM\index{ORM}: JPA\index{JPA} \autocite{ECLIPSE_JPA} and Hibernate\index{Hibernate} \autocite{HIBERNATE_ORM}}
-\item{For command line handling: ARGS4J\index{ARGS4J} \autocite{Kawaguchi:args4j_github}}
-\end{itemize}
-
-In fact, some of these frameworks/libraries are only possible because annotations had been introduced with Java~5: the annotations allow to apply meta information to classes above the information provided by the class definition itself.
-
-All the above listed projects will somehow map external data to a Java class (\textit{unmarshalling}\index{unmarshalling}), or from a Java class into an external format (\textit{marshalling}\index{marshalling}), and annotations provide column names or field names.
-
-When your project does not focus on another tool in this category, plain attributes are a better choice in most cases.
-
-And if you have to provide a mapper from an internal data exchange format (that is not XML\index{XML} or JSON\index{JSON}~…), you should consider to write an annotation processor\index{annotation processor} (AP) that generates the respective code – in particular if you are in control of the full build process for the project that is intended to use that mapper.
 
 %------------------------------------------------------------------------------
 
@@ -7282,6 +5976,509 @@ Inner classes are …
 \end{lstlisting}
 
 %------------------------------------------------------------------------------
+\chapter{Reflection}\label{sec:Reflection}
+\chapter*{Road Work ahead!}
+\section{Accessing Fields or Methods using Reflection}
+“Reflection”\index{reflection} is a feature in the Java programming language that allows an executing Java program to examine or “\textit{introspect}”\index{introspection|see {reflection}} upon itself, and manipulate internal properties of the program. For example, it's possible for a Java class to obtain the names of all its members and display them.
+
+The ability to examine and manipulate a Java class from within itself may not sound like very much, but in other programming languages this feature simply doesn't exist. For example, there is no way in a PASCAL\index{PASCAL}, C\index{C}, or C++\index{C++} program to obtain information about the functions defined within that program.
+
+Reflection\index{reflection} is mainly implemented by the interfaces/classes
+\begin{itemize}[nosep]
+\item{\lstinline|java.lang.Class|\autocite{ORACLE_DOC_CLASS_CLASS}\index{java.lang!Class}}
+\item{\lstinline|java.lang.Package|\autocite{ORACLE_DOC_PACKAGE_CLASS}\index{java.lang!Package}}
+\item{\lstinline|java.lang.Module|\autocite{ORACLE_DOC_MODULE_CLASS}\index{java.lang!Module}}
+\item{\lstinline|java.lang.annotation.Annotation|\autocite{ORACLE_DOC_ANNOTATION_INTERFACE}\index{java.lang.annotation!Annotation}}
+\item{\lstinline|java.lang.reflect.Constructor|\autocite{ORACLE_DOC_CONSTRUCTOR_CLASS}\index{java.lang.reflect!Constructor}}
+\item{\lstinline|java.lang.reflect.Method|\autocite{ORACLE_DOC_METHOD_CLASS}\index{java.lang.reflect!Method}}
+\item{\lstinline|java.lang.reflect.Field|\autocite{ORACLE_DOC_FIELD_CLASS}\index{java.lang.reflect!Field}}
+\item{\lstinline|java.lang.reflect.Array|\autocite{ORACLE_DOC_ARRAY_CLASS}\index{java.lang.reflect!Array}}
+\end{itemize}
+and their superclasses/superinterfaces.
+
+The class diagram shows only an excerpt of the whole API:
+
+\begin{center}
+% Generated by "dot -Tjpg -y reflection.gv > reflection.jpg"
+\includegraphics[scale=1.0]{reflection}
+\end{center}
+
+%------------------------------------------------------------------------------
+
+\subsubsection{Principles}
+\begin{enumerate}[label=P\arabic*.]
+\item{First of all, in production code you should avoid to use Reflection\index{reflection} whenever possible. Just do not use it!
+
+One reason is that accessing a field or a method via Reflection\index{reflection} causes some overhead that decreases a program’s performance. 
+
+Next, such code is usually not easy to read or to understand, not only because of all the necessary error handling code around it.
+
+But as always, there are a few exceptions: if your project is to write a programming tool – a code generator, an IDE, a code checker – or an annotation processor, you cannot avoid Reflection\index{reflection}. It is also useful for the implementation of some unit tests\index{unit test}\footnote{Although one could argue that tests are not production code.}.
+
+Next, some factory methods for arrays and/or generic types also require the use of Reflection\index{reflection}.}
+
+\item{The Reflection\index{reflection} types may cause errors that are difficult to debug when used in public APIs.
+
+Most problems with instances of these types will reveal only at runtime; also refer \tqfullvref{sec:SwapToCompilerErrors}), therefore they should not be used as parameter or return types. Of course this restriction does not apply for programming tools or test code.}
+
+\item{Do not use Reflection\index{reflection} to circumvent access restrictions.
+
+The designer of a class made a method \lstinline|private| for some reason, so it is usually a bad idea to use Reflection\index{reflection} to invoke this method from the outside. Again, unit tests\index{unit test} could be an exception. Refer to chapter \tqvref{sec:ChangesThroughReflection} that discusses a scenario where this went wrong.}
+
+\item{When using modules\autocite{OPENJDK:ProjectJigsaw}\index{Java Platform Module System}, the results of calls to the Reflection\index{reflection} APIs get unpredictable.
+
+As long as these calls refer to classes within the same module, they behave as expected (mainly as before Java~9), but for classes from foreign modules, some results can be fairly surprising. Of course these results are not random, they still follow some strict rules. Nevertheless, they depend on the module definitions and on some command line arguments that can override those definitions.}
+\end{enumerate}
+
+%------------------------------------------------------------------------------
+
+\subsection{Callback Methods}
+A callback is used by a server to report an event to a client; in Java, you will usually implement this through dedicated interfaces. A common pattern for this is the listener pattern that can be implemented in Java like this\footnote{I omitted all error handling code, and some synchronisation would be required, too, but both would not help to understand the pattern}:
+\index{java.util!EventListener}
+\begin{lstlisting}
+public interface AnEventListener extends EventListener
+{
+    /**
+     *  The callback method.
+     *
+     *  @param  event   The event.
+     */
+    public void receiveEvent( final MyEvent event );
+}
+//  interface AnEventListener
+\end{lstlisting}
+
+\begin{lstlisting}
+public interface AnEventSource
+{
+    public void addListener( final AnEventListener listener );
+    public void removeListener( final AnEventListener listener );
+}
+//  interface AnEventSource
+\end{lstlisting}
+
+\index{java.util!EventObject}
+\begin{lstlisting}
+public final class MyEvent extends EventObject
+{
+    public MyEvent( final AnEventSource source )
+    {
+        super( source );
+    }   MyEvent()
+}
+//  class MyEvent
+\end{lstlisting}
+A real event object would have some payload in addition to the source, but for the purpose to explain the basic pattern, I omitted that, too.
+
+\index{java.util!List}\index{java.util!List!add()}\index{java.util!ArrayList}\index{java.lang!Override}\index{java.util!List!remove()}
+\begin{lstlisting}
+public final class MyEventSource implements AnEventSource
+{
+    private final List<AnEventListener> m_Listeners = new ArrayList<>();
+    
+    @Override
+    public final void addListener( final AnEventListener listener )
+    {
+        m_Listeners.add( listener );
+    }   //  addListener()
+    
+    @Override
+    public final void removeListener( final AnEventListener listener )
+    {
+        m_Listeners.remove( listener );
+    }   //  removeListener()
+    
+    private final void sendEvent()
+    {
+        final var event = new MyEvent( this );
+        for( final var listener : m_Listeners )
+        {
+            listener.receiveEvent( event );
+        }
+    }   //  sendEvent()
+}
+//  class MyEventSource
+\end{lstlisting}
+
+\index{java.lang!Override}
+\begin{lstlisting}
+public final class MyEventListener implements AnEventListener
+{
+    public final void registerToSource( final AnEventSource source )
+    {
+        source.addListener( this );
+    }	//	registerToSource()
+
+    @Override    
+    public final void receiveEvent( final MyEvent event )
+    {
+        // Respond to the event …
+    }   // receiveEvent()
+}
+//  class MyEventListener
+\end{lstlisting}
+
+A lot of code~… but the good thing is, that problems with the definition will be detected by the compiler.
+
+But what if instances of already existing classes should be used as the event listener? Classes that do not share a common superclass and that does not expose the callback method in a convenient interface\footnote{Another scenario would be that your are too lazy to write all that code~…}. In C\index{C} and C++\index{C++}, you could solve this with a method pointer, and in Java, Reflection\index{reflection} seems to be the solution.
+
+Such an already existing “listener” class may look like this:
+\begin{lstlisting}
+public final class AListener
+{
+    /**
+     *  The method that we want to use as the callback method.
+     */
+    public final void update() { /* Do something */ }
+}
+//  class AListener
+\end{lstlisting}
+
+And you could implement the “event source” class like this:
+\index{java.util!Map}\index{java.util!Map!put()}\index{java.util!Map!entrySet()}\index{java.util!IdentityHashMap}\index{java.lang!Object}\index{java.lang.reflect!Method}\index{java.lang!Object!getClass()}\index{java.lang!Class!getMethod()}\index{java.lang!NoSuchMethodException}\index{java.lang!IllegalArgumentException}\index{java.util!Map.Entry!getKey()}\index{java.util!Map.Entry!getValue()}\index{java.lang.reflect!Method!invoke()}\index{java.lang!IllegalAccessException}\index{java.lang.reflect!InvocationTargetException}\index{java.lang!AssertionError}\index{java.lang!Throwable!getCause()}\index{org.tquadrat.foundation.exception!UnexpectedExceptionError}
+\begin{lstlisting}
+public final class MySource
+{
+    private final Map<Object,Method> m_Listeners = new IdentityHashMap<>();
+    
+    public final void addListener( final Object listener )
+    {
+        try
+        {
+            final var method = listener.getClass().getMethod( "update" );
+            m_Listeners.put( object, method );
+        }
+        catch( final NoSuchMethodException e )
+        {
+            throw new IllegalArgumentException( "Not a valid listener!" );
+        }
+    }   //  addListener()
+    
+    private final void sendEvent()
+    {
+        for( final var entry : m_Listeners.entrySet() )
+        {
+            try
+            {
+                entry.getValue().invoke( entry.getKey() );
+            }
+            catch( final IllegalAccessException e )
+            {
+                /*
+                 * update() is public.
+                 */
+                throw new UnexpectedExceptionError( e );
+            }
+            catch( final InvocationTargetException e )
+            {
+                switch( e.getCause() )
+                {
+                    case null -> throw new UnexpectedExceptionError( e );
+                    case RuntimeException re -> throw re;
+                    case Error error -> throw error;
+                    default -> throw new UnexpectedExceptionError( e.getCause() );
+                }
+            }
+        }
+    }   //  sendEvent()
+}
+//  class MySource
+\end{lstlisting}
+
+Unfortunately, the compiler cannot check anything here, if something is wrong, you will get to know it during runtime – if ever.
+
+But since Java~8, there is an alternative; you can write the class \lstinline|MySource| like this:
+\index{java.util!List}\index{java.util!List!add()}\index{java.util!ArrayList}\index{java.lang!Runnable}\index{org.tquadrat.foundation.exception!NullArgumentException}\index{java.lang!IllegalArgumentException}\index{java.lang!Runnable!run()}
+\begin{lstlisting}
+public final class MySource
+{
+    private final List<Runnable> m_Listeners = new ArrayList<>();
+    
+    public final void addListener( final Object listener )
+    {
+        switch( listener )
+        {
+            case null -> throw new NullArgumentException( "listener" );
+            case AListener aListener -> m_Listeners.add( aListener::update );
+            default -> throw new IllegalArgumentException( "Not a valid listener!" );
+        }
+    }   //  addListener()
+    
+    private final void sendEvent()
+    {
+        // No boiler plate error handling required!!
+        for( final var listener : m_Listeners )
+        {
+            listener.run();
+        }
+    }   //  sendEvent()
+}
+//  class MySource
+\end{lstlisting}
+This implementation uses method references\autocite{ORACLE_DOC_LANGUAGE_SPECIFICATION:MethodReference}\index{method reference} that can be checked at compile time.
+
+But although this works, for the listener pattern you should prefer the first approach, because it shows your intent in a much better way. For other use cases, the last one is a good alternative to be used instead of Reflection\index{reflection}.
+
+%------------------------------------------------------------------------------
+
+\subsection{Factory Methods with Reflection}
+Assume you have a class \lstinline|RingBuffer<T>| that has a method \lstinline|RingBuffer::toArray|.
+
+A straight forward implementation of that method would look like this – and it would not compile:
+\index{java.util!Iterator}\index{java.util!Iterator!hasNext()}\index{java.util!Iterator!next()}
+\begin{lstlisting}[numbers=left]
+public final class RingBuffer<T>
+{
+    public final Iterator<T> iterator() { … }
+    public final int size() { … }
+    
+    public final T [] toArray()
+    {
+        // DOES NOT COMPILE!
+        final T [] retValue = new T [size()];
+        var index = 0;
+        for( var iterator = iterator(); iterator.hasNext; ++index )
+        {
+            retValue [index] = iterator.next();
+        }
+        
+        //---* Done *------------------------------------------------
+        return retValue;
+    }   //  toArray()
+}
+//  class RingBuffer
+\end{lstlisting}
+The compiler will complain about line~9 because you cannot instantiate a type variable directly. You can now change the return value of \lstinline|toArray()| to \lstinline|Object []|, or you implement it like this:
+\index{java.util!Iterator}\index{java.util!Iterator!hasNext()}\index{java.util!Iterator!next()}\index{java.util.reflect!Array!newInstance()}\index{java.lang!Object!getClass()}\index{java.lang!Class!getComponentType()}
+\begin{lstlisting}[numbers=left]
+public final class RingBuffer<T>
+{
+    public final Iterator<T> iterator() { … }
+    public final int size() { … }
+    
+    public final T [] toArray( final T [] destination )
+    {
+        final var retValue = destination.length >= size() 
+            ? destination 
+            : (T []) Array.newInstance( destination.getClass().getComponentType(), size() );
+        var index = 0;
+        for( var iterator = iterator(); iterator.hasNext; ++index )
+        {
+            retValue [index] = iterator.next();
+        }
+        
+        //---* Done *------------------------------------------------
+        return retValue;
+    }   //  toArray()
+}
+//  class RingBuffer
+\end{lstlisting}
+
+In line~10, we use Reflection\index{reflection} to~…
+\begin{itemize}[nosep]
+\item{…~get the component type of the \lstinline|destination| argument by calling the method \lstinline|Class::getComponentType|\autocite{ORACLE_DOC_CLASS:getComponentType}\index{java.lang!Class!getComponentType()}}
+\item{…~create the array of that type through a call to \lstinline|Array::newInstance|}\autocite{ORACLE_DOC_ARRAY:newInstance}\index{java.util.reflect!Array!newInstance()}
+\end{itemize}
+
+We know that \lstinline|destination| is an array, because we declared it that way. So we know also that \lstinline|Class::getComponentType| will not return \lstinline|null|. And we know that this new array will be of the right type, for the same reason, therefore the cast will be successful. This implementation of \lstinline|toArray()| will not work without the use of Reflection\index{reflection}.
+
+But why do we need the \lstinline|destination| parameter? Why do not implement it this way:
+\index{java.util!Iterator}\index{java.util!Iterator!hasNext()}\index{java.util!Iterator!next()}\index{java.util.reflect!Array!newInstance()}\index{java.lang!Object!getClass()}
+\begin{lstlisting}[numbers=left]
+public final class RingBuffer<T>
+{
+    public final Iterator<T> iterator() { … }
+    public final int size() { … }
+
+    // Will compile, but sometimes, it does not work …    
+    public final T [] toArray()
+    {
+        final T [] retValue;
+        var index = 0;
+        for( var iterator = iterator(); iterator.hasNext; ++index )
+        {
+            final var entry = iterator.next();
+            if( index == 0 )
+            {
+                retValue = (T []) Array.newInstance( entry.getClass(), size() );
+            }
+            retValue [index] = entry;
+        }
+        
+        //---* Done *------------------------------------------------
+        return retValue;
+    }   //  toArray()
+}
+//  class RingBuffer
+\end{lstlisting}
+
+It would work fine for \lstinline|RingBuffer<String>|, but for \lstinline|RingBuffer<CharSequence>| it will crash – because the call to \lstinline|entry.getClass()|\index{java.lang!Object!getClass()} in line~16 will never return \lstinline|java.lang.CharSequence|\autocite{ORACLE_DOC_CHARSEQUENCE_INTERFACE}\index{java.lang!CharSequence}, therefore \lstinline|Array.newInstance()|\index{java.util.reflect!Array!newInstance()} will not return an array of type \lstinline|T| (equals to \lstinline|java.lang.CharSequence|\index{java.lang!CharSequence} in this case) and the cast will fail – at runtime! This sample shows again how dangerous the use of Reflection\index{reflection} can be.
+
+Refer also to the implementations of \lstinline|Collection::toArray|\index{java.util!Collection!toArray()} here: \autocite{ORACLE_DOC_COLLECTION:toArray1, ORACLE_DOC_COLLECTION:toArray2, ORACLE_DOC_COLLECTION:toArray3}.
+
+%------------------------------------------------------------------------------
+
+\subsection{Using Reflection to write Unit Tests}
+Reflection\index{reflection} allows you to access non-\lstinline|public| members of a class that are usually not accessible by your code. This is considered a “dirty hack” and must not be used in production code. In particular as it may not work properly with modules.
+
+But there are useful applications for this, too: you can and should use it when writing unit tests\index{unit test} for \lstinline|private| or \lstinline|protected| methods that are not made \lstinline|public| for good reasons, and if these methods cannot be tested indirectly.\footnote{The alternative would be to make the method at least \lstinline|protected|, but this would make it (more) visible to the consumers of the API, and perhaps even accessible – but as said, there was a reason why that method was originally \lstinline|private|.}
+
+I recommend to use the following pattern if you want to access a \lstinline|private| method in your unit tests\index{unit test}; first the class under test (\lstinline|MyClass|):
+\index{java.lang!String}\index{java.lang!CharSequence}\index{java.io!IOException}
+\begin{lstlisting}
+public final class MyClass
+{
+    /**
+     *  Does something.
+     *
+     *  @param  value   The value.
+     *  @return The result.
+     *  @throws IOException Something went wrong.
+     */
+    private final String myMethod( final CharSequence value ) throws IOException
+    { 
+        final var retValue = … 
+        
+        //---* Done *------------------------------------------------
+        return retValue;
+    }   //  myMethod()
+}   
+//  class MyClass
+\end{lstlisting}
+
+The test class:
+\index{java.lang!String}\index{java.lang!CharSequence}\index{java.io!IOException}\index{java.lang!Class!getDeclaredMethod()}\index{java.lang.reflect!Method!setAccessible()}\index{java.lang.reflect!Method!invoke()}\index{java.lang!NoSuchMethodException}\index{java.lang!ExceptionInInitializerError}\index{java.lang!String!formatted()}\index{org.tquadrat.foundation.lang!Objects!requireNonNullArgument()}\index{java.lang!IllegalAccessException}\index{java.lang.reflect!InvocationTargetException}\index{java.lang!ClassCastException}\index{java.lang!AssertionError}\index{java.lang!Throwable!getCause()}\index{org.junit.jupiter.api!Assertions!assertTrue()}
+\begin{lstlisting}[numbers=left]
+/**
+ *  This class provides some unit tests for
+ *  {@link MyClass}.
+ */
+public final class TestMyClass
+{
+        /*------------------------*\
+    ====** Static Initialisations **=================================
+        \*------------------------*/
+    /**
+     *  The reference to {@code myMethod()}.
+     */
+    private static final Method METHOD_myMethod;
+    
+    static
+    {
+        final var targetClass = MyClass.class;
+        String methodName;
+        try
+        {
+            methodName = "myMethod";
+            METHOD_myMethod = targetClass.getDeclaredMethod( methodName, CharSequence.class );
+            METHOD_myMethod.setAccessible( true );
+        }
+        catch( final NoSuchMethodException ignored )
+        {
+            throw new ExceptionInInitializerError( "Cannot find method '%s()' in class '%s'".formatted( methodName, targetClass.getName() );
+        }
+    }
+    
+        /*---------*\
+    ====** Methods **================================================ 
+        \*---------*/
+    /**
+     *  Calls
+     *  {@link MyClass#myMethod(CharSequence)}
+     *
+     *  @param  instance    The candidate.
+     *  @param	value   The value.
+     *  @return The result.
+     *  @throws IOException Something went wrong.
+     */
+    protected static final String myMethod( final MyClass instance, final CharSequence value )
+    {
+        final String retValue;
+        try
+        {
+            retValue = (String) METHOD_myMethod.invoke( requireNonNullArgument( instance, "instance" ), value );
+        }
+        catch( final IllegalAccessException | ClassCastException e )
+        {
+            throw new AssertionError( e );
+        }
+        catch( final InvocationTargetException e )
+        {
+            switch( e.getCause() )
+            {
+                case null -> throw new AssertionError( e );
+                case IOException ioe -> throw ioe;
+                default -> throw new AssertionError( e.getCause() );
+            }
+        }
+    }   //  myMethod()   
+    
+    @Test
+    final void testMyMethod() throws Exception
+    {
+        final var candidate = new MyClass();
+        final var result = myMethod( candidate, "" );
+        assertTrue( result instanceof String );
+    }   // testMyMethod()
+}
+//  class TestMyClass  
+\end{lstlisting}
+
+This allows you to call the method \lstinline|MyClass::myMethod| nearly directly; the method \lstinline|TestMyClass::myMethod| behaves in the same way as the original method.
+
+\lstinline|java.lang.AssertionError|\autocite{ORACLE_DOC_ASSERTIONERROR_CLASS}\index{java.lang!AssertionError} is the base class for the errors thrown by JUnit\autocite{JUNIT5}\index{JUnit}.
+
+%------------------------------------------------------------------------------
+
+\subsection{Annotations and Reflection}
+Annotations with their retention policy\autocite{ORACLE_DOC_RETENTIONPOLICY_CLASS,ORACLE_DOC_RETENTION_INTERFACE} set to \verb#RUNTIME# \index{retention policy} “[…] are to be recorded in the class file by the compiler and retained by the VM at run time, so they may be read reflectively.”
+
+To check whether the class of the given object was annotated with a particular annotation, you will use code like that below:
+\index{java.lang.annotation!Annotation}\index{java.util!Optional}\index{java.util!Optional!ofNullable()}\index{java.lang!Object}\index{java.lang!Object!getClass()}\index{java.lang!Class}\index{java.lang!Class!getAnnotation()}\index{java.lang.reflect!AnnotatedElement}\index{java.lang.reflect!AnnotatedElement!getAnnotation()}\index{org.tquadrat.foundation.lang!Objects!requireNonNullArgument()}
+\begin{lstlisting}
+public final <T extends Annotation> Optional<T> retrieveAnnotation( final Object object, final Class<T> annotationClass )
+{
+    final AnnotatedElement annotatedElement = requireNonNullArgument( object, "object" ).getClass(); 
+    final var retValue = retrieveAnnotation( annotatedElement, annotationClass );
+		
+    //---* Done *----------------------------------------------------
+    return retValue;
+}   // retrieveAnnotation()
+
+public final <T extends Annotation> Optional<T> retrieveAnnotation( final AnnotatedElement annotatedElement, final Class<T> annotationClass )
+{
+    final Optional<T> retValue = Optional.ofNullable( requireNonNullArgument( annotatedElement, "annotatedElement" ).getAnnotation( requireNonNullArgument( annotationClass, "annotationClass" ) );
+	
+    //---* Done *----------------------------------------------------
+    return retValue;
+}   // retrieveAnnotation()
+\end{lstlisting}
+
+On the returned object instance you can call the ‘methods’ that had been defined for the given annotation, to get the values that were set with the annotation.
+
+This is used by various popular libraries and frameworks:
+
+\begin{itemize}[nosep]
+\item{For XML\index{XML} parsing: JAXB and its predecessors\index{JAXB} \autocite{ORACLE_DOC_JAXB, ECLIPSE_XML_BINDING}}
+\item{For JSON\index{JSON} parsing: GSON\index{GSON} \autocite{GOOGLE_GSON} and Jackson\index{Jackson} \autocite{FasterXML:Jackson}}
+\item{For WebServices: JAX\_WS\index{JAX\_WS} \autocite{IBM_JAX_WS, ECLIPSE_XML_SERVICES}}
+\item{For ORM\index{ORM}: JPA\index{JPA} \autocite{ECLIPSE_JPA} and Hibernate\index{Hibernate} \autocite{HIBERNATE_ORM}}
+\item{For command line handling: ARGS4J\index{ARGS4J} \autocite{Kawaguchi:args4j_github}}
+\end{itemize}
+
+In fact, some of these frameworks/libraries are only possible because annotations had been introduced with Java~5: the annotations allow to apply meta information to classes above the information provided by the class definition itself.
+
+All the above listed projects will somehow map external data to a Java class (\textit{unmarshalling}\index{unmarshalling}), or from a Java class into an external format (\textit{marshalling}\index{marshalling}), and annotations provide column names or field names.
+
+When your project does not focus on another tool in this category, plain attributes are a better choice in most cases.
+
+And if you have to provide a mapper from an internal data exchange format (that is not XML\index{XML} or JSON\index{JSON}~…), you should consider to write an annotation processor\index{annotation processor} (AP) that generates the respective code – in particular if you are in control of the full build process for the project that is intended to use that mapper.
+
+%------------------------------------------------------------------------------
+
+\chapter{Constructors, Builders, Factories}\label{sec:ConstructorsBuildersFactories}
+\chapter*{Road Work ahead!}
+
 \chapter{Constructors}\label{sec:CodingConstructors}
 \section{Chaining Constructors}\label{sec:ChainingConstructors}
 The DRY (“Don’t repeat yourself”) principle should be also used for constructors. Basically there are two different scenarios. In the first, you have constructors with a different number of arguments, reflecting to amount of default settings for the new object. We call this the “Primary Constructor” pattern.

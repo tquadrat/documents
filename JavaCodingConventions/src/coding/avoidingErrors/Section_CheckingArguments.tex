@@ -1,0 +1,546 @@
+\chapter{Checking Method Arguments and Return Values}\label{sec:CheckingMethodParametersAndReturnValues}
+
+\chapter*{Road Work ahead!}
+
+\subsubsection{Principles}
+\begin{enumerate}[label=P\arabic*.]
+\item{A \lstinline|NullPointerException| indicates a serious programming bug.
+
+A thrown \lstinline|NullPointerException|\autocite{ORACLE_DOC_NULLPOINTEREXCEPTION_CLASS} reveals that either a method argument or a return value was not properly checked before it was further used.
+
+Your code should never throw a \lstinline|NullPointerException|!\footnote{And, of course, your code should also never catch a \lstinline|NullPointerException|. Instead it should be treated in the same way as an \lstinline|Error|.} Nevertheless, values can still be \lstinline|null|, for various reasons, and if this is indicating an error condition, this has to be signalled.}
+
+\item{Each method or constructor argument needs to be validated.
+
+The arguments must be checked for \lstinline|null|, but also to ensure that they meet any further specifications (e.g. that they are in a given range of values).}
+
+\item{Consolidate the validation methods in one place.
+
+To avoid that you repeat yourself on validating the arguments (refer to the \ngref~ bullet point \ref{lst:ZoP:DRY}) you should consider to provide a utility class\index{class!utility class} as central location for validation methods; using (domain) value types would be an alternative (refer to chapter \tqfullvref{sec:ValueTypes}).}
+
+\item{Validate any return value.
+
+If \lstinline|null| is a valid return value of an invoked method, check whether the returned value is not \lstinline|null| before further using that value. In particular if the invoked method is not part of the code written by you.}
+
+\item{Fail fast.
+
+Arguments and return values should be checked as soon as possible, so that illegal values are detected fast – and before damage can be caused.}
+
+\item{Avoid \lstinline|null| as a valid return value.
+
+At least methods that are part of a public API (methods that are \lstinline|public| or \lstinline|protected|) should not return \lstinline|null|.}
+\end{enumerate}
+
+Consequently, you need to check the arguments for each and every method and constructor. 
+In case an argument value is invalid, your should throw an \lstinline|java.lang.IllegalArgumentException|\autocite{ORACLE_DOC_ILLEGALARGUMENTEXCEPTION_CLASS} or another exception derived from that; chapter \tqvref{sec:ValidationExceptions} provides some sample implementations for exceptions that can be used to signal an invalid argument.
+
+Beside the arguments to a method or constructor, you also have to check the values that are returned by a method call, at least that they are not \lstinline|null|. But don't be paranoid: if the specification of the called method clearly declares that the method will not return \lstinline|null|, you should trust it\footnote{Although you can still add an \lstinline|assert| statement to ensure that – see chapter \tqfullvref{sec:Assertions}.}.
+
+%------------------------------------------------------------------------------
+
+\subsection{How to implement the Validation}\label{sec:ImplementValidation}
+A simple implementation for validating an argument could look like this:
+\begin{lstlisting}[numbers=left]
+public final void myMethod( final String s )
+{
+    if( s == null ) throw new IllegalArgumentException( "s is null" );
+    if( s.isEmpty() ) throw new IllegalArgumentException( "s is empty" );
+    if( s.isBlank() ) throw new IllegalArgumentException( "s is blank" );
+    
+    …
+}   //  myMethod()
+\end{lstlisting}
+
+That works for methods, but not for a constructor that calls another constructor:
+\index{java.lang!String!isEmpty()}\index{java.lang!String!isBlank()}\index{java.lang!IllegalArgumentException}
+\begin{lstlisting}[numbers=left]
+// DOES NOT COMPILE!
+public final class MyClass
+{
+    public final void MyClass( final String s )
+    {
+        if( s == null ) throw new IllegalArgumentException( "s is null" );
+        if( s.isEmpty() ) throw new IllegalArgumentException( "s is empty" );
+        if( s.isBlank() ) throw new IllegalArgumentException( "s is blank" );
+    
+        this( s, true );
+        …
+    }   //  MyClass()
+}
+//  class MyClass
+\end{lstlisting}
+
+This is because the call to \lstinline|this()| or \lstinline|super()| has to be the first statement in the constructor's body code block.
+
+The class \lstinline|java.util.Objects|\autocite{ORACLE_DOC_OBJECTS_CLASS}\index{java.util!Objects} provides a method \lstinline|requireNonNull()|\autocite{ORACLE_DOC_OBJECTS:requireNonNull}´ that allows you to write at least the \lstinline|null| check like this:
+\begin{lstlisting}[numbers=left]
+import static java.util.Objects.requireNonNull;
+
+public final class MyClass
+{
+    public final void MyClass( final String s )
+    {
+        this( requireNonNull( s, "s is null" ), true );
+        …
+    }   //  MyClass()
+}
+//  class MyClass
+\end{lstlisting}
+
+Unfortunately, \lstinline|java.util.Objects::requireNonNull|\index{java.util!Objects!requireNonNull()} throws a \lstinline|NullPointerException|\autocite{ORACLE_DOC_NULLPOINTEREXCEPTION_CLASS}\index{java.lang!NullPointerException} and that is not wanted. Therefore I invented a replacement and an extension for \lstinline|java.util.Objects|\index{java.util!Objects}; the class \lstinline|org.tquadrat.foundation.lang.Objects|\autocite{TQUADRAT_ORG_FOUNDATION_OBJECTS}\index{org.tquadrat.foundation.lang!Objects} is part of my foundation library\autocite{TQUADRAT_ORG_FOUNDATION_BASE}.
+
+With my \lstinline|Objects| class, you can write:
+\index{org.tquadrat.foundation.lang!Objects!requireNotBlankArgument()}
+\begin{lstlisting}[numbers=left]
+import static org.tquadrat.foundation.lang.Objects.requireNotBlankArgument;
+
+public final class MyClass
+{
+    public final void MyClass( final String s )
+    {
+        this( requireNotBlankArgument( s, "s" ), true );
+        …
+    }   //  MyClass()
+}
+//  class MyClass
+\end{lstlisting}
+
+The method \lstinline|Objects::requireNotBlankArgument|\index{org.tquadrat.foundation.lang!Objects!requireNotBlankArgument()} (see \hyperref[listing:requireNotBlankArgument]{below} for the implementation) throws a \lstinline|NullArgumentException|\autocite{TQUADRAT_ORG_FOUNDATION_NULLARGUMENTEXCEPTION}\index{org.tquadrat.foundation.exception!NullArgumentException} in case the argument is \lstinline|null|, an \lstinline|EmptyArgumentException|\autocite{TQUADRAT_ORG_FOUNDATION_EMPTYARGUMENTEXCEPTION}\index{org.tquadrat.foundation.exception!EmptyArgumentException} if the argument is empty, and when the argument is string that contains only whitespace, a \lstinline|BlankArgumentException|\autocite{TQUADRAT_ORG_FOUNDATION_BLANKARGUMENTEXCEPTION}\index{org.tquadrat.foundation.exception!BlankArgumentException}. All three exception classes extend \lstinline|ValidationException|\autocite{TQUADRAT_ORG_FOUNDATION_VALIDATIONEXCEPTION}\index{org.tquadrat.foundation.exception!ValidationException}, and that extends \lstinline|java.lang.IllegalArgumentException|\autocite{ORACLE_DOC_ILLEGALARGUMENTEXCEPTION_CLASS}\index{java.lang!IllegalArgumentException}.
+
+To check an argument for \lstinline|null| only, you can use \lstinline|Objects::requireNonNullArgument|\index{org.tquadrat.foundation.lang!Objects!requireNonNullArgument()}, and for the empty check, the method \lstinline|Objects::requireNotEmptyArgument|\index{org.tquadrat.foundation.lang!Objects!requireNotEmptyArgument()} (see \hyperref[listing:requireNotEmptyArgument]{below}) is available.
+
+The method \lstinline|requireNonNullArgument()| looks like this:
+\index{org.tquadrat.foundation.lang!Objects!requireNonNullArgument()}\index{org.tquadrat.foundation.exception!NullArgumentException}\index{org.tquadrat.foundation.exception!EmptyArgumentException}\index{org.tquadrat.foundation.lang!Objects!isNull()}\index{java.lang!String!isEmpty()}
+\begin{lstlisting}[numbers=left,caption={requireNonNullArgument()}]
+/**
+ *  Checks if the given argument {@code a} is {@code null} and throws a
+ *  {@link NullArgumentException}
+ *  if it is {@code null}.
+ *
+ *  @param  <T> The type of the argument to check.
+ *  @param  a   The argument to check.
+ *  @param  name    The name of the argument; this is used for the 
+ *      error message.
+ *  @return The argument if it is not {@code null}.
+ *  @throws NullArgumentException   {@code a} is {@code null}.
+ */
+public static final <T> T requireNonNullArgument( final T a, final String name )
+{
+    if( isNull( name ) ) throw new NullArgumentException( "name" );
+    if( name.isEmpty() ) throw new EmptyArgumentException( "name" );
+    if( isNull( a ) ) throw new NullArgumentException( name );
+
+    //---* Done *----------------------------------------------------
+    return a;
+}   //  requireNonNullArgument()
+\end{lstlisting}
+
+In general, it is a good idea to check the arguments for a method or a constructor as soon as possible, but it needs to be checked latest before it is used in some way.
+
+We can check an argument for being empty, and Strings can be even tested for being blank, in the same way as for the null check:
+\index{org.tquadrat.foundation.lang!Objects!requireNotEmptyArgument()}\index{org.tquadrat.foundation.lang!Objects!requireNonNullArgument()}\index{org.tquadrat.foundation.exception!NullArgumentException}\index{org.tquadrat.foundation.exception!EmptyArgumentException}\index{org.tquadrat.foundation.lang!Objects!isNull()}\index{java.lang!String!isEmpty()}\index{java.util!Collection}\index{java.util!Collection!isEmpty()}\index{java.util!Map}\index{java.util!Map!isEmpty()}\index{java.lang!StringBuilder}\index{java.lang!StringBuffer}\index{java.lang!CharSequence}\index{java.lang!CharSequence!isEmpty()}\index{java.util!Optional}\index{java.util!Optional!isEmpty()}\index{java.util!Enumeration}\index{java.util!Enumeration!hasMoreElements()}\index{java.util!Stream}\index{java.util!StringJoiner}\index{java.util!StringJoiner!length()}\index{java.util!StringJoiner!setEmptyValue()}\index{java.lang!Object!getClass()}\index{java.lang!Class!isArray()}\index{java.lang.reflect!Array!getLength()}
+\begin{lstlisting}[numbers=left,caption={requireNotEmptyArgument()},label={listing:requireNotEmptyArgument}]
+/**
+ *  <p>{@summary Checks if the given argument {@code arg} is 
+ *  {@code null} or empty and throws a
+ *  {@link NullArgumentException}
+ *  if it is {@code null}, or an
+ *  {@link EmptyArgumentException}
+ *  if it is empty.}</p>
+ *  <p>Strings, arrays, instances of
+ *  {@link java.util.Collection} and
+ *  {@link java.util.Map}
+ *  as well as instances of
+ *  {@link java.lang.StringBuilder},
+ *  {@link java.lang.StringBuffer},
+ *  and
+ *  {@link java.lang.CharSequence}
+ *  will be checked on being empty.</p>
+ *  <p>For an instance of
+ *  {@link java.util.Optional},
+ *  the presence of a value is checked in order to determine whether
+ *  the
+ *  {@link Optional} is empty or not.</p>
+ *  <p>Because the interface
+ *  {@link java.util.Enumeration}
+ *  does not provide an API for the check on emptiness
+ *  ({@link java.util.Enumeration#hasMoreElements() hasMoreElements()}
+ *  will return {@code false} after all elements have been taken from
+ *  the {@code Enumeration} instance), the result for arguments of
+ *  this type has to be taken with caution.</p>
+ *  <p>For instances of
+ *  {@link java.util.stream.Stream},
+ *  this method will only check for {@code null} (like
+ *  {@link #requireNonNullArgument(Object,String)}.
+ *  This is because any operation on the stream itself would render 
+ *  it unusable for later processing.</p>
+ *  <p>In case the argument is of type
+ *  {@link Optional},
+ *  this method behaves different from
+ *  {@link #requireNotEmptyArgument(Optional,String)};
+ *  this one will return the {@code Optional} instance, while the
+ *  other method will return the contents of the 
+ *  {@code Optional}.</p>
+ *  <p>This method will not work properly for instances of
+ *  {@link java.util.StringJoiner}, because its method
+ *  {@link java.util.StringJoiner#length() length()}
+ *  will not return 0 when a prefix, suffix, or an
+ *  &quot;{@linkplain java.util.StringJoiner#setEmptyValue(CharSequence) 
+ *  empty value}&quot; was provided.</p>
+ *
+ *  @param  <T> The type of the argument to check.
+ *  @param  arg The argument to check; may be {@code null}.
+ *  @param  name    The name of the argument; this is used for the 
+ *      error message.
+ *  @return The argument if it is not {@code null} or empty.
+ *  @throws NullArgumentException   {@code arg} is {@code null}.
+ *  @throws EmptyArgumentException   {@code arg} is empty.
+ */
+public static final <T> T requireNotEmptyArgument( final T arg, final String name )
+{
+    if( isNull( name ) ) throw new NullArgumentException( "name" );
+    if( name.isEmpty() ) throw new EmptyArgumentException( "name" );
+
+    switch( arg )
+    {
+        /*
+         * When using guarding expressions, the code would not get
+         * better to read and to understand, as the positive cases
+         * will be handled all by the default case then.
+         */
+        case null -> throw new NullArgumentException( name );
+        case CharSequence charSequence ->
+        {
+            if( charSequence.isEmpty() ) throw new EmptyArgumentException( name );
+        }
+        case Collection<?> collection ->
+        {
+            if( collection.isEmpty() ) throw new EmptyArgumentException( name );
+        }
+        case Map<?,?> map ->
+        {
+            if( map.isEmpty() ) throw new EmptyArgumentException( name );
+        }
+        case Enumeration<?> enumeration ->
+        {
+            /*
+             * The funny thing with an Enumeration is that it could 
+             * have been not empty in the beginning, but it may be 
+             * empty (= having no more elements) now.
+             * The good thing is that Enumeration.hasMoreElements() 
+             * will not change the state of the Enumeration - at 
+             * least it should not do so.
+             */
+            if( !enumeration.hasMoreElements() ) throw new EmptyArgumentException( name );
+        }
+        case Optional<?> optional ->
+        {
+            if( optional.isEmpty() ) throw new EmptyArgumentException( name );
+        }
+        default ->
+        {
+            if( arg.getClass().isArray() )
+            {
+                if( Array.getLength( arg ) == 0 ) throw new EmptyArgumentException( name );
+            }
+            else
+            {
+                /*
+                 * Other data types are not further processed; in
+                 * particular, instances of Stream cannot be checked 
+                 * on being empty. This is because any operation on 
+                 * the Stream itself will change its state and may 
+                 * make the Stream unusable.
+                 */
+            }
+        }
+    }
+
+    //---* Done *----------------------------------------------------------
+    return arg;
+}   //  requireNotEmptyArgument()
+\end{lstlisting}
+
+\index{org.tquadrat.foundation.lang!Objects!requireNotBlankArgument()}\index{org.tquadrat.foundation.exception!NullArgumentException}\index{org.tquadrat.foundation.exception!EmptyArgumentException}\index{java.lang!String!isEmpty()}\index{java.lang!String!isBlank()}\index{java.lang!CharSequence}\index{java.lang!CharSequence!isEmpty()}\index{java.lang!CharSequence!toString()}
+\begin{lstlisting}[numbers=left,caption={requireNotBlankArgument()},label={listing:requireNotBlankArgument}]
+/**
+ *  <p>{@summary Checks if the given String argument {@code arg} is
+ *  {@code null}, empty or blank and throws a
+ *  {@link NullArgumentException}
+ *  if it is {@code null}, an
+ *  {@link EmptyArgumentException}
+ *  if it is empty, or a
+ *  {@link BlankArgumentException}
+ *  if it is blank.}</p>
+ *
+ *  @param  <T> The type of the argument to check.
+ *  @param  arg The argument to check; may be {@code null}.
+ *  @param  name    The name of the argument; this is used for the
+ *      error message.
+ *  @return The argument if it is not {@code null}, empty or blank.
+ *  @throws NullArgumentException   {@code arg} is {@code null}.
+ *  @throws EmptyArgumentException   {@code arg} is empty.
+ *  @throws BlankArgumentException   {@code arg} is blank.
+ *
+ *  @see    String#isBlank()
+ */
+public static final <T extends CharSequence> T requireNotBlankArgument( final T arg, final String name )
+{
+    if( isNull( name ) ) throw new NullArgumentException( "name" );
+    if( name.isEmpty() ) throw new EmptyArgumentException( "name" );
+
+    switch( arg )
+    {
+        case null -> throw new NullArgumentException( name );
+        case String string ->
+        {
+            if( string.isEmpty() ) throw new EmptyArgumentException( name );
+            if( string.isBlank() ) throw new BlankArgumentException( name );
+        }
+        case CharSequence charSequence ->
+        {
+            if( charSequence.isEmpty() ) throw new EmptyArgumentException( name );
+            if( charSequence.toString().isBlank() ) throw new BlankArgumentException( name );
+        }
+    }
+
+    //---* Done *----------------------------------------------------------
+    return arg;
+}   //  requireNotBlankArgument()
+\end{lstlisting}
+
+As said, the methods above are implemented in the utility class\index{class!utility class} \lstinline|Objects|\index{org.tquadrat.foundation.lang!Objects} \autocite{TQUADRAT_ORG_FOUNDATION_OBJECTS} from the package \lstinline|org.tquadrat.foundation.lang|\index{org.tquadrat.foundation.lang} that also provides reimplementations of the methods from \lstinline|java.util.Objects|\index{java.util!Objects}; these methods throw now \lstinline|NullArgumentException|\index{org.tquadrat.foundation.exception!NullArgumentException} instead of \lstinline|NullPointerException|\index{java.lang!NullPointerException}.
+
+That utility class provides some more methods that support the validation of arguments; for the details, refer to \autocite{TQUADRAT_ORG_FOUNDATION_OBJECTS}.
+
+\begin{itemize}
+\item{\lstinline|checkFromIndexSize()|\autocite{TQUADRAT_ORG_FOUNDATION_OBJECTS:checkFromIndexSize}\index{org.tquadrat.foundation.lang!Objects!checkFromIndexSize()} Checks if a \lstinline|fromIndex| value fits into a given range for a given size of a sub-range.
+
+\index{org.tquadrat.foundation.lang!Objects!checkFromIndexSize()}\index{java.util!Arrays!copyOfRange()}\index{org.tquadrat.foundation.lang!Objects!requireNonNullArgument()}
+\begin{lstlisting}
+public final byte [] cutOut( final byte [] source, final int fromIndex, final int size )
+{
+    final var retValue = copyOfRange( requireNonNullArgument( source ), checkFromIndexSize( fromIndex, size, source.length ), fromIndex + size );
+	 
+    //---* Done *----------------------------------------------------
+    return retValue;
+}   //  cutOut()
+\end{lstlisting}
+
+The method \lstinline|Arrays::copyOfRange|\autocite{ORACLE_DOC_ARRAYS:copyOfRange}\index{java.util!Arrays!copyOfRange()} will of course check the arguments by itself, but the main goal of the sample code above is to illustrate how to use the methods from \lstinline|Objects|.}
+
+\item{\lstinline|checkFromToIndex()|\autocite{TQUADRAT_ORG_FOUNDATION_OBJECTS:checkFromToIndex}\index{org.tquadrat.foundation.lang!Objects!checkFromToIndex()} Checks if a \lstinline|fromIndex| and a \lstinline|toIndex| value fits into a given range.
+\index{org.tquadrat.foundation.lang!Objects!checkFromToIndex()}\index{java.util!Arrays!copyOfRange()}\index{org.tquadrat.foundation.lang!Objects!requireNonNullArgument()}
+\begin{lstlisting}
+public final byte [] cutOut( final byte [] source, final int fromIndex, final int toIndex )
+{
+    final var retValue = copyOfRange( requireNonNullArgument( source ), checkFromToIndex( fromIndex, toIndex, source.length ), toIndex );
+	 
+    //---* Done *----------------------------------------------------
+    return retValue;
+}   //  cutOut()
+\end{lstlisting}}
+
+\item{\lstinline|checkIndex()|\autocite{TQUADRAT_ORG_FOUNDATION_OBJECTS:checkIndex}\index{org.tquadrat.foundation.lang!Objects!checkIndex()} Checks if the given value is within the bounds of the range from 0 (inclusive) to the given length (exclusive).
+
+\index{org.tquadrat.foundation.lang!Objects!checkIndex()}
+\begin{lstlisting}
+public final void setAge( final int age ) 
+{ 
+    m_Age = checkIndex( age, MAX_AGE + 1 ); 
+}   //  setAge()
+\end{lstlisting}}
+
+\item{\lstinline|require()|\autocite{TQUADRAT_ORG_FOUNDATION_OBJECTS:require}\index{org.tquadrat.foundation.lang!Objects!require()} Applies a given validation on the given value, and if that validation fails, a \lstinline|ValidationException|\index{org.tquadrat.foundation.exception!ValidationException} with a specified message is thrown. For the check on argument, prefer \lstinline|requireValidArgument()|\autocite{TQUADRAT_ORG_FOUNDATION_OBJECTS:requireValidArgument}\index{org.tquadrat.foundation.lang!Objects!requireValidArgument()}, this method is more feasible for the check on return values.
+\index{org.tquadrat.foundation.lang!Objects!require()}
+\begin{lstlisting}
+final var connection = require( obtainConnection(), "Connection is closed", Connection::isOpen );
+\end{lstlisting}}
+
+\item{\lstinline|requireNonNull()|\autocite{TQUADRAT_ORG_FOUNDATION_OBJECTS:requireNonNull}\index{org.tquadrat.foundation.lang!Objects!requireNonNull()} This message throws a \lstinline|ValidationException| when the given argument is \lstinline|null|. For the \lstinline|null| check on arguments, you should prefer \lstinline|requireNonNullArgument()|\index{org.tquadrat.foundation.lang!Objects!requireNonNullArgument()}, this method is more feasible for the \lstinline|null| check on the return value of a method. 
+\index{java.lang!Class!getResourceAsStream()}\index{org.tquadrat.foundation.lang!Objects!requireNonNull()}\index{org.tquadrat.foundation.util!StringUtils!format()}
+\begin{lstlisting}
+final var configFileName = "config.file";
+final var resourceStream = requireNonNull( getClass().getResourceAsStream( configFileName ), () -> format( "Cannot open resource '%s'", configFileName ) );
+\end{lstlisting}}
+
+\item{\lstinline|requireValidArgument()|\autocite{TQUADRAT_ORG_FOUNDATION_OBJECTS:requireValidArgument}\index{org.tquadrat.foundation.lang!Objects!requireValidArgument()} Applies a given validation on the given value, and if that validation fails, a \lstinline|ValidationException|\index{org.tquadrat.foundation.exception!ValidationException} with a specified message is thrown.
+\index{org.tquadrat.foundation.lang!Objects!requireValidArgument()}\index{org.tquadrat.foundation.lang!Objects!requireNotBlankArgument()}\index{java.lang!String!toLowerCase()}\index{java.lang!String!toUpperCase()}
+\index{java.util!Locale!ROOT}
+\begin{lstlisting}
+private final boolean checkPassword( final String password )
+{
+    final var retValue = (requireNotBlankArgument( password, "password" ).length() > 8)
+        && containsDigit( password )
+        && containsPunctuation( password )
+        && !password.equals( password.toLowerCase( ROOT )
+        && !password.equals( password.toUpperCase( ROOT );
+        	 
+    //---* Done *----------------------------------------------------
+    return retValue;
+}   //  checkPassword()
+
+public final void setPassword( final String password )
+{
+    m_Password = requireValidArgument( password, "password", this::checkPassword );
+}   //  setPassword()
+\end{lstlisting}
+
+Similar methods exist for the primitive types \lstinline|double|\index{org.tquadrat.foundation.lang!Objects!requireValidDoubleArgument()}, \lstinline|int|\index{org.tquadrat.foundation.lang!Objects!requireValidIntArgument()} and \lstinline|long|\index{org.tquadrat.foundation.lang!Objects!requireValidLongArgument()}.}
+\end{itemize}
+
+You may have noticed that I always use \lstinline|isNull()|\autocite{ORACLE_DOC_OBJECTS:isNull}\index{java.util!Objects!isNull()} and \lstinline|nonNull()|\autocite{ORACLE_DOC_OBJECTS:nonNull}\index{java.util!Objects!nonNull()} from \lstinline|java.util.Objects|\index{java.util!Objects} instead of \lstinline|… == null| and \lstinline|… != null|. I think that the method calls are easier to read than the \verb#==# and \verb#!=# operators. Both methods are also defined in \lstinline|org.tquadrat.foundation.lang.Objects|\autocite{TQUADRAT_ORG_FOUNDATION_OBJECTS}\index{org.tquadrat.foundation.lang!Objects!isNull()}\index{org.tquadrat.foundation.lang!Objects!nonNull()}.
+
+%------------------------------------------------------------------------------
+
+\subsection{Delegating the Validation}
+It is possible to delegate the argument check to another method, like shown in lines~20 and 23:
+\index{java.util!Objects!isNull()}\index{java.lang!IllegalArgumentException}
+\begin{lstlisting}[numbers=left]
+public final class MyClass
+{
+    public MyClass( final String value )
+    {
+        if( isNull( value ) ) throw new IllegalArgumentException( "value is null" );
+        
+        m_Value = value;
+    }   //  MyClass()
+    
+    public final void myMethod( final String value )
+    {
+        if( isNull( value ) ) throw new IllegalArgumentException( "value is null" );
+        
+        if( value.equals( m_Value ) ) …
+    }   //  myMethod()
+    
+    public static final MyClass myFactory( final String value1, final String value2 )
+    {
+    	//---* Null check is done by constructor *----------------------
+    	final var retValue = new MyClass( value1 );
+    	
+    	//---* Null check is done by myMethod() *-----------------------
+    	retValue.myMethod( value2 );
+    }   //  myFactory()
+}
+//  class MyClass
+\end{lstlisting}
+The comments as in lines~19 and 22 are mandatory.
+
+%------------------------------------------------------------------------------
+\subsection{Foreign Code}\label{sec:ForeignCode}
+The methods and constructors from external libraries (but also from the Java Runtime library) may still throw a \lstinline|NullPointerException| if called with a \lstinline|null| argument, but we are not allowed to catch that exception …
+
+This means that we have to check the values of the arguments on \lstinline|null| \textit{before} we call a method or a constructor from that foreign code:
+\begin{lstlisting}
+final var partialArray = copyOfRange( requireNonNull( source ), fromIndex, toIndex );
+\end{lstlisting}
+
+Or we wrap the call to that 3\textsuperscript{rd} method into a method of our own:
+\begin{lstlisting}
+public final static byte [] copyOfRange( final byte [] source, final int fromIndex, final int toIndex )
+{
+    final var retValue = Arrays.copyOfRange( requireNonNullArgument( source ), checkFromToIndex( fromIndex, toIndex, source.length ), toIndex );
+	 
+    //---* Done *----------------------------------------------------
+    return retValue;
+}   //  copyOfRange()
+\end{lstlisting}
+
+Of course we can also provide a facade class for the foreign stuff, either by extending the classes (if possible), or by wrapping it:
+\begin{lstlisting}
+public final class ForeignFacade extends ForeignClass
+{
+    public ForeignFacade( final String value, final Data data )
+    {
+        super( requireNonNullArgument( value, "value" ), requireNonNullArgument( data, "data" ) );
+    }   //  ForeignFacade()
+    
+    @Override
+    public final void foreignMethod( final String value, final Data data )
+    {
+        super.foreignMethod( requireNonNullArgument( value, "value" ), requireNonNullArgument( data, "data" ) );
+    }   //  foreignMethod()
+}
+//  class ForeignFacade
+
+public final class ForeignWrapper
+{
+    private final ForeignClass m_WrappedInstance;
+	
+    public ForeignWrapper( final String value, final Data data )
+    {
+        m_WrappedInstance = new ForeignClass( requireNonNullArgument( value, "value" ), requireNonNullArgument( data, "data" ) );
+    }   //  ForeignWrapper()
+    
+    @Override
+    public final void foreignMethod( final String value, final Data data )
+    {
+        m_WrappedInstance.foreignMethod( requireNonNullArgument( value, "value" ), requireNonNullArgument( data, "data" ) );
+    }   //  foreignMethod()
+}
+//  class ForeignWrapper
+\end{lstlisting}
+
+Regarding other validations, you can decide that your code will either perform them, too, before calling the foreign code, or that your code catches the respective exceptions and wraps them into an \lstinline|IllegalArgumentException| or a \lstinline|ValidationException|, or you just go with the exceptions from that 3\textsuperscript{rd} party code\footnote{In the latter case, you should check whether the foreign code will be consistent in this regard; if not, you should prefer one of the other two options.}.
+
+%------------------------------------------------------------------------------
+
+\subsection{Assertions}\label{sec:Assertions}
+Java~1.4 introduced the new keyword \lstinline|assert|\autocite{ORACLE_DOC_LANGUAGE_SPECIFICATION:Assert} to the language. At first glance, this looks like the appropriate argument-checking feature – but~… 
+\begin{quote}
+“[…]Java's assert keyword is unique in two very interesting ways:
+
+\begin{enumerate}
+\item{The intended use of this keyword is for test environments, or for temporarily performing debugging routines on production systems. No other keyword is targeted toward testing and debugging in the same way as the Java assert statement.}
+\item{The Java assert keyword is ignored when the Java Virtual Machine (JVM) is run using a default configuration. At startup, a special enableassertions runtime variable must be passed to the JVM as a command-line argument in order for code associated with with a Java assert to be executed. There is no other keyword in the Java language that is disabled by default at runtime.}
+\end{enumerate}
+[…]”\\ Cameron McKenzie, TechTarget\autocite{SERVERSIDE:JavaAssert}
+\end{quote}
+
+The validation of arguments and return values has to be active also in production, not only during test, and it should not be possible to switch off that validation. Therefore \lstinline|assert| is not suitable for general validation. 
+
+As said in \jls\autocite{ORACLE_DOC_LANGUAGE_SPECIFICATION:Assert}:
+\begin{quote}
+“[Because they can be disabled], assertions should not be used for argument checking in \lstinline|public| methods. Argument checking is typically part of the contract of a method, and this contract must be upheld whether assertions are enabled or disabled.
+
+A secondary problem with using assertions for argument checking is that erroneous arguments should result in an appropriate run-time exception […]. An assertion failure will not throw an appropriate exception. Again, it is not illegal to use assertions for argument checking on public methods, but it is generally inappropriate. It is intended that \lstinline|AssertionError|\index{java.lang!AssertionError} never be caught, but it is possible to do so, thus the rules for \lstinline|try| statements should treat assertions appearing in a \lstinline|try| block similarly to the current treatment of throw statements.”
+\end{quote}
+
+Because it is acceptable to omit the validation for \lstinline|private| methods and constructors, when the \textit{caller} guarantees that the arguments are valid, you should add \lstinline|assert| statements here that check the arguments\autocite{ORACLE_DOC_ASSERTIONS}. These are active during the testing phase, verifying that the caller will really invoke the method with valid arguments only, but switched off in production.
+
+This can look like this:
+\begin{lstlisting}
+public final class MyClass
+{
+    private MyClass( final String value )
+    {
+        assert nonNull( value ) : "value is null";
+        
+        m_Value = value;
+    }   //  MyClass()
+    
+    private final void myMethod( final String value )
+    {
+        assert nonNull( value ) : "value is null";
+        
+        if( value.equals( m_Value ) ) …
+    }   //  myMethod()
+    
+    public static final Optional<MyClass> myFactory( final String value1, final String value2 )
+    {
+    	final var retValue = Optional.ofNullable( nonNull( value1 ) ? new MyClass( value1 ) : null ); 
+    	if( nonNull( value2 ) ) retValue.ifPresent( v -> v.myMethod( value2 ) );
+    	
+    	//---* Done *---------------------------------------------------
+    	return retValue;
+    }   //  myFactory()
+}
+//  class MyClass
+\end{lstlisting}
+
+In the same way you can check the values returned by method calls, in particular those returned by methods from foreign code. But you should not use \lstinline|assert| to check results that depend from external conditions, like the existence of files or whether a connection attempt was successful.
+
+%==============================================================================
+% End of file!!
+%==============================================================================
+

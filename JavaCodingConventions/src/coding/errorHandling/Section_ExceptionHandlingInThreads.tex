@@ -173,7 +173,7 @@ final var factory = Thread.ofPlatform()
 final var threadPool = Executors.newCachedThreadPool( factory );
 \end{lstlisting}
 
-Regarding \lstinline|java.lang.ThreadGroup|\index{java.lang!ThreadGroup} you should refer to the API notes at \autocite{ORACLE_DOC_THREADGROUP_CLASS}:
+Regarding \lstinline|java.lang.ThreadGroup|\index{java.lang!ThreadGroup} you should have a look to the API notes at \autocite{ORACLE_DOC_THREADGROUP_CLASS}:
 \begin{quotation}
 \bdq{Thread groups provided a way in early Java releases to group threads and provide a form of job control for threads. Thread groups supported the isolation of applets and defined methods intended for diagnostic purposes. It should be rare for new applications to create \lstinline|ThreadGroup|\index{java.lang!ThreadGroup}s and interact with this API.}
 \end{quotation}

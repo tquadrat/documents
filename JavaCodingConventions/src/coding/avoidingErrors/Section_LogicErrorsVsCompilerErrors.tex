@@ -17,7 +17,7 @@ The \lstinline|if| statement in C\index{C}/\mbox{C++}\index{C++} is not limited 
 That makes \bdq{\lstinline|if( a = 0 )|} a syntactically correct statement – but is it what you want?
 
 \keeplisting{6}
-The code
+The C\index{C} code
 \begin{lstlisting}[language=C]
 if( a = 0 )
 {
@@ -28,9 +28,9 @@ else
     process( a );
 }
 \end{lstlisting}
-compiles fine, but it does not what you intended~… because you omitted the second equals sign in the \lstinline|if| clause in line~1, for the \textit{comparison} of \lstinline|a| with 0, instead of the \textit{assignment} what you really wrote.
+compiles fine, but it does not what you intended~… because you omitted the second equals sign in the \lstinline|if| clause in line~1, for the desired \textit{comparison} of \lstinline|a| and 0; instead you coded an \textit{assignment} of 0 to \lstinline|a|.
 
-To avoid these types of careless errors, many C\index{C}/\mbox{C++}\index{C++} programmers have developed the habit of placing the immutable component on the left side of the operator when performing comparisons: \bdq{\lstinline|if( 0 == a )|}. Now the compiler will immediately complain when an equals sign is missing.\footnote{To eleminate this source of errors, today most IDEs will emit a warning for an assignment in an \lstinline|if| clause – if not switched off.}
+To avoid these types of careless errors, many C\index{C}/\mbox{C++}\index{C++} programmers have developed the habit of placing the immutable component on the left side of the operator when performing comparisons: \bdq{\lstinline|if( 0 == a )|}. Now the compiler will immediately complain when an equals sign is missing.\footnote{To eleminate this source of errors, today most IDEs will emit a warning for an assignment in an \lstinline|if| clause – if that warning is not switched off.}
 
 In a Java program, \bdq{\lstinline|if( a = 0 )|} will never compile, although assignments in \lstinline|if| clauses are valid there, too, as long as they result in a \lstinline|boolean| expression:
 \keeplisting{1}
@@ -42,7 +42,9 @@ while( notNull( line = reader.readLine() ) )
 \end{lstlisting}
 is valid, although not much intuitive.
 
-That a dropped equals sign in a comparison slipped through can only happen in Java with a boolean variable (\lstinline|if( a == false )| and can be easily avoided by omitting the comparison completely: \lstinline|if( !a )| is absolutly sufficient.
+That a dropped equals sign in a comparison slips through can only happen in Java with a boolean variable (\bdq{\lstinline|if( a == false )|}); it can be easily avoided by omitting the comparison completely: \bdq{\lstinline|if( !a )|} is absolutly sufficient.
+
+A pattern often seen in Java programs where \lstinline|equals()| is called on a string literal (\bdq{\lstinline|"text".equals( arg )|}\index{java.lang!String!equals()}) is related to that idea above: while \lstinline|arg| could be \lstinline|null| and therefore \bdq{\lstinline|a.equals( "text" )|}\index{java.lang!String!equals()} could cause a \lstinline|NullPointerException|\index{java.lang!NullPointerException}, it is impossible that the literal is \lstinline|null| and the check on \lstinline|arg| can be spared.
 
 \bigskip
 

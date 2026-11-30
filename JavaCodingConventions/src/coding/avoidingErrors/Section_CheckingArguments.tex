@@ -1,40 +1,140 @@
-\chapter{Checking Method Arguments and Return Values}\label{sec:CheckingMethodParametersAndReturnValues}
+\section{Checking Method Arguments and Return Values}\label{sec:CheckingMethodParametersAndReturnValues}
+If your methods\index{method} and constructors\index{constructor} are called with invalid arguments from foreign code, you cannot do much to prevent that. But checking the arguments early within the method\index{method} or constructor\index{constructor} allows to fail fast, and that in turn simplifies (unit) testing.
+
+A failed argument check must throw a validation exception\index{validation exception} – that is an \lstinline|IllegalArgumentException|\index{java.lang!IllegalArgumentException} or an exception that extends that class. We discussed validation exceptions\index{validation exception} in chapter \tqvref{sec:ValidationExceptions}.
+
+At very least, all object references that are not explicitly allowed to be \lstinline|null| must be checked to be not \lstinline|null|. Next, the value range and/or format must be checked according to the specification of the parameter.
+
+At first glance, the code for validating the arguments of the \lstinline|createContract()| method\index{method} (that one with the \bdq{monster signature}\index{signature} from chapter \tqref{sec:SwapToCompilerErrors} on page \pageref{ref:MonsterSignature}) would look like this:
+\begin{lstlisting}
+public final Contract createContract( final String firstName, final String lastName, final String socialSecurityNumber, final String bankAccountNumber, final String streetAddress, final String city, final String taxId, final String oldContractId ) 
+{ 
+    if( isNull( firstName ) ) throw new IllegalArgumentException( "firstName is null" ),
+    if( firstName.isBlank() ) throw new IllegalArgumentException( "firstName is empty or blank" );
+
+    if( isNull( lastName ) ) throw new IllegalArgumentException( "lastName is null" ),
+    if( lastName.isBlank() ) throw new IllegalArgumentException( "lastName is empty or blank" );
+    
+    if( isNull( socialSecurityNumber ) ) throw new IllegalArgumentException( "socialSecurityNumber is null" );
+    if( socialSecurityNumber.isBlank() ) throw new IllegalArgumentException( "socialSecurityNumber is empty or blank" );
+    if( !SOCIAL_SECURITY_NUMBER_PATTERN.matcher( socialSecurityNumber ).matches() ) throw new IllegalArgumentException( """
+````````socialSecurityNumber has invalid format: %s\
+````````""".formatted( socialSecurityNumber );
+
+    if( isNull( bankAccountNumber ) ) throw new IllegalArgumentException( "bankAccountNumber is null" );
+    if( bankAccountNumber.isBlank() ) throw new IllegalArgumentException( "bankAccountNumber is empty or blank" );
+    if( !IBAN_PATTERN.matcher( bankAccountNumber ).matches() ) throw new IllegalArgumentException( """
+````````bankAccountNumber has invalid format: %s\
+````````""".formatted( bankAccountNumber );
+
+    if( isNull( streetAddress ) ) throw new IllegalArgumentException( "streetAddress is null" ),
+    if( streetAddress.isBlank() ) throw new IllegalArgumentException( "streetAddress is empty or blank" );
+
+    if( isNull( city ) ) throw new IllegalArgumentException( "city is null" ),
+    if( city.isBlank() ) throw new IllegalArgumentException( "city is empty or blank" );
+
+    if( isNull( taxId ) ) throw new IllegalArgumentException( "taxId is null" );
+    if( taxId.isBlank() ) throw new IllegalArgumentException( "taxId is empty or blank" );
+    if( !TAX_ID_PATTERN.matcher( taxId ).matches() ) throw new IllegalArgumentException( """
+````````taxId has invalid format: %s\
+````````""".formatted( taxId );
+
+    if( nonNull( oldContractId )
+    {
+        if( oldContractId.isBlank() ) throw new IllegalArgumentExceptino( "oldContractId is empty or blank" );
+        if( !CONTRACT_ID_PATTERN.matcher( oldContractId ).matches() ) throw new IllegalArgumentException( """
+````````````oldContractId has invalid format: %s\
+````````````""".formatted( oldContractId );
+    }
+    
+    //---* Create the new contract *--------------------------------------
+    … 
+}   //  createContract()
+\end{lstlisting}
+
+With some helper methods we can simplify this a bit:\footnote{The chapter \tqfullvref{code:Validators} gives some code samples for these helper methods.}
+\begin{lstlisting}
+public final Contract createContract( final String firstName, final String lastName, final String socialSecurityNumber, final String bankAccountNumber, final String streetAddress, final String city, final String taxId, final String oldContractId ) 
+{
+    requireNotBlankArgument( firstName, "firstName" ); 
+    requireNotBlankArgument( lastName, "lastName" ); 
+    
+    if( !SOCIAL_SECURITY_NUMBER_PATTERN.matcher( requireNotBlankArgument( socialSecurityNumber, "socialSecurityNumber" ) ).matches() ) throw new IllegalArgumentException( """
+````````socialSecurityNumber has invalid format: %s\
+````````""".formatted( socialSecurityNumber );
+
+    if( !IBAN_PATTERN.matcher( requireNotBlankArgument( bankAccountNumber, "bankAccountNumber" ) ).matches() ) throw new IllegalArgumentException( """
+````````bankAccountNumber has invalid format: %s\
+````````""".formatted( bankAccountNumber );
+
+    requireNotBlankArgument( streetAddress, "streetAddress" );
+    requireNotBlankArgument( city, "city" );
+
+    if( !TAX_ID_PATTERN.matcher( requireNotBlankArgument( taxId, "taxId" ) ).matches() ) throw new IllegalArgumentException( """
+````````taxId has invalid format: %s\
+````````""".formatted( taxId );
+
+    if( nonNull( oldContractId )
+    {
+        if( !CONTRACT_ID_PATTERN.matcher( requireNotBlankArgument( oldContractId, "oldContractId" ).matches() ) throw new IllegalArgumentException( """
+````````````oldContractId has invalid format: %s\
+````````````""".formatted( oldContractId );
+    }
+    
+    //---* Create the new contract *--------------------------------------
+    … 
+}   //  createContract()
+\end{lstlisting}
+
+Since the social security number, bank account number/IBAN, tax ID, and contract ID will likely need to be validated for other methods as well, the next refinement would be to create dedicated validation methods for these data types. However, this does not prevent \lstinline|createContract()| from being called with a tax ID when a contract ID was actually expected. While this will most likely trigger an error at runtime — it will only do so at that stage (or, with a bit of luck, perhaps during testing).
+
+So the next refinement should be the introduction of \bdq{value types} as described in chapter \tqfullvref{sec:ValueTypes}.
+
+That would change the code for \lstinline|createContract()| like this:
+\begin{lstlisting}
+public final Contract createContract( final Name name, final SocialSecurityNumber socialSecurityNumber, final IBAN bankAccountNumber, final Address address, final TaxId taxId, final ContractId oldContractId ) 
+{
+    requireNonNullArgument( name ); 
+    requireNonNullArgument( socialSecurityNumber );
+    requireNonNullArgument( bankAccountNumber );
+    requireNonNullArgument( address );
+    requireNonNullArgument( taxId );
+    
+    /*
+     * No check for oldContractId, as this is allowed to be null.
+     */
+    
+    //---* Create the new contract *--------------------------------------
+    … 
+}   //  createContract()
+\end{lstlisting}
+
+The code for a constructor\index{constructor} \lstinline|Contract::Contract| with the same signature\index{signature} as the method \lstinline|createContract()| could look like this:
+\begin{lstlisting}
+public Contract( final Name name, final SocialSecurityNumber socialSecurityNumber, final IBAN bankAccountNumber, final Address address, final TaxId taxId, final ContractId oldContractId ) 
+{
+    m_Name = requireNonNullArgument( name ); 
+    m_SocialSecurityNumber = requireNonNullArgument( socialSecurityNumber );
+    m_BankAccountNumber = requireNonNullArgument( bankAccountNumber );
+    m_Address = requireNonNullArgument( address );
+    m_TaxId = requireNonNullArgument( taxId );
+    m_OldContract = oldContractId; // is allowed to be null.
+}   //  Contract()
+\end{lstlisting}
+
+Now your code must check only whether the arguments are \lstinline|null|, because the respective classes for the values take care of the proper format.
+
+A method\index{method} \lstinline|setBirthdate()| can be implemented like this:
+\keeplisting{1}
+\begin{lstlisting}
+public final void setBirthdate( final LocalDate date )
+{
+    m_Birthdate = requireNotAfterArgument( date, "date", LocalDate.now() );
+}   //  setBirthdate()
+\end{lstlisting}
+
 
 \chapter*{Road Work ahead!}
-
-\subsubsection{Principles}
-\begin{enumerate}[label=P\arabic*.]
-\item{A \lstinline|NullPointerException| indicates a serious programming bug.
-
-A thrown \lstinline|NullPointerException|\autocite{ORACLE_DOC_NULLPOINTEREXCEPTION_CLASS} reveals that either a method argument or a return value was not properly checked before it was further used.
-
-Your code should never throw a \lstinline|NullPointerException|!\footnote{And, of course, your code should also never catch a \lstinline|NullPointerException|. Instead it should be treated in the same way as an \lstinline|Error|.} Nevertheless, values can still be \lstinline|null|, for various reasons, and if this is indicating an error condition, this has to be signalled.}
-
-\item{Each method or constructor argument needs to be validated.
-
-The arguments must be checked for \lstinline|null|, but also to ensure that they meet any further specifications (e.g. that they are in a given range of values).}
-
-\item{Consolidate the validation methods in one place.
-
-To avoid that you repeat yourself on validating the arguments (refer to the \ngref~ bullet point \ref{lst:ZoP:DRY}) you should consider to provide a utility class\index{class!utility class} as central location for validation methods; using (domain) value types would be an alternative (refer to chapter \tqfullvref{sec:ValueTypes}).}
-
-\item{Validate any return value.
-
-If \lstinline|null| is a valid return value of an invoked method, check whether the returned value is not \lstinline|null| before further using that value. In particular if the invoked method is not part of the code written by you.}
-
-\item{Fail fast.
-
-Arguments and return values should be checked as soon as possible, so that illegal values are detected fast – and before damage can be caused.}
-
-\item{Avoid \lstinline|null| as a valid return value.
-
-At least methods that are part of a public API (methods that are \lstinline|public| or \lstinline|protected|) should not return \lstinline|null|.}
-\end{enumerate}
-
-Consequently, you need to check the arguments for each and every method and constructor. 
-In case an argument value is invalid, your should throw an \lstinline|java.lang.IllegalArgumentException|\autocite{ORACLE_DOC_ILLEGALARGUMENTEXCEPTION_CLASS} or another exception derived from that; chapter \tqvref{sec:ValidationExceptions} provides some sample implementations for exceptions that can be used to signal an invalid argument.
-
-Beside the arguments to a method or constructor, you also have to check the values that are returned by a method call, at least that they are not \lstinline|null|. But don't be paranoid: if the specification of the called method clearly declares that the method will not return \lstinline|null|, you should trust it\footnote{Although you can still add an \lstinline|assert| statement to ensure that – see chapter \tqfullvref{sec:Assertions}.}.
 
 %------------------------------------------------------------------------------
 
@@ -543,4 +643,38 @@ In the same way you can check the values returned by method calls, in particular
 %==============================================================================
 % End of file!!
 %==============================================================================
+
+\subsubsection{Principles}
+\begin{enumerate}[label=P\arabic*.]
+\item{A \lstinline|NullPointerException| indicates a serious programming bug.
+
+A thrown \lstinline|NullPointerException|\autocite{ORACLE_DOC_NULLPOINTEREXCEPTION_CLASS} reveals that either a method argument or a return value was not properly checked before it was further used.
+
+Your code should never throw a \lstinline|NullPointerException|!\footnote{And, of course, your code should also never catch a \lstinline|NullPointerException|. Instead it should be treated in the same way as an \lstinline|Error|.} Nevertheless, values can still be \lstinline|null|, for various reasons, and if this is indicating an error condition, this has to be signalled.}
+
+\item{Each method or constructor argument needs to be validated.
+
+The arguments must be checked for \lstinline|null|, but also to ensure that they meet any further specifications (e.g. that they are in a given range of values).}
+
+\item{Consolidate the validation methods in one place.
+
+To avoid that you repeat yourself on validating the arguments (refer to the \ngref~ bullet point \ref{lst:ZoP:DRY}) you should consider to provide a utility class\index{class!utility class} as central location for validation methods; using (domain) value types would be an alternative (refer to chapter \tqfullvref{sec:ValueTypes}).}
+
+\item{Validate any return value.
+
+If \lstinline|null| is a valid return value of an invoked method, check whether the returned value is not \lstinline|null| before further using that value. In particular if the invoked method is not part of the code written by you.}
+
+\item{Fail fast.
+
+Arguments and return values should be checked as soon as possible, so that illegal values are detected fast – and before damage can be caused.}
+
+\item{Avoid \lstinline|null| as a valid return value.
+
+At least methods that are part of a public API (methods that are \lstinline|public| or \lstinline|protected|) should not return \lstinline|null|.}
+\end{enumerate}
+
+Consequently, you need to check the arguments for each and every method and constructor. 
+In case an argument value is invalid, your should throw an \lstinline|java.lang.IllegalArgumentException|\autocite{ORACLE_DOC_ILLEGALARGUMENTEXCEPTION_CLASS} or another exception derived from that; chapter \tqvref{sec:ValidationExceptions} provides some sample implementations for exceptions that can be used to signal an invalid argument.
+
+Beside the arguments to a method or constructor, you also have to check the values that are returned by a method call, at least that they are not \lstinline|null|. But don't be paranoid: if the specification of the called method clearly declares that the method will not return \lstinline|null|, you should trust it\footnote{Although you can still add an \lstinline|assert| statement to ensure that – see chapter \tqfullvref{sec:Assertions}.}.
 

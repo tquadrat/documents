@@ -44,11 +44,12 @@ is valid, although not much intuitive.
 
 That a dropped equals sign in a comparison slips through can only happen in Java with a boolean variable (\bdq{\lstinline|if( a == false )|}); it can be easily avoided by omitting the comparison completely: \bdq{\lstinline|if( !a )|} is absolutly sufficient.
 
-A pattern often seen in Java programs where \lstinline|equals()| is called on a string literal (\bdq{\lstinline|"text".equals( arg )|}\index{java.lang!String!equals()}) is related to that idea above: while \lstinline|arg| could be \lstinline|null| and therefore \bdq{\lstinline|a.equals( "text" )|}\index{java.lang!String!equals()} could cause a \lstinline|NullPointerException|\index{java.lang!NullPointerException}, it is impossible that the literal is \lstinline|null| and the check on \lstinline|arg| can be spared.
+Quite frequently you see in Java programs that \lstinline|equals()| is called on a string literal (\bdq{\lstinline|"text".equals( arg )|}\index{java.lang!String!equals()}). This is related to the idea above. \lstinline|arg| could be \lstinline|null|, causing 
+a \lstinline|NullPointerException|\index{java.lang!NullPointerException} by \bdq{\lstinline|arg.equals( "text" )|}\index{java.lang!String!equals()} in that case. But it is impossible that the literal is \lstinline|null| and the check on \lstinline|arg| can be spared.
 
 \bigskip
 
-My recommendation to name fields with the \bdq{\lstinline|m\_|} prefix (refer to chapter \tqfullvref{sec:AttributeNames}) instead of referencing them using \bdq{\lstinline|this.|} belongs to the same category. The compiler will not complain if you name a local variable in the same way as a field, and it will never complain if you omit \bdq{\lstinline|this.|} when accessing a field as long there is a local variable that matches the name. Having distinct naming conventions for fields and local variables helps here much. Of course you can configure both the Eclipse IDE\index{Eclipse!IDE} and IntelliJ IDEA\index{IntelliJ IDEA} to raise an error or a warning if you access a field without \bdq{\lstinline|this.|}, or if you shadow a field through a local variable with the same name, but this is not mandatory, and therefore not completely reliable. Nevertheless, I prefer the \bdq{\lstinline|m\_|} prefix for fields because it is also easier to read.
+My recommendation to name fields with the \bdq{\lstinline|m\_|} prefix (refer to chapter \tqfullvref{sec:AttributeNames}) instead of referencing them using \bdq{\lstinline|this.|} somehow belongs to the same category. The compiler will not complain if you name a local variable in the same way as a field, and it will never complain if you omit \bdq{\lstinline|this.|} when accessing a field as long there is a local variable that matches the name. Having distinct naming conventions for fields and local variables helps here much. Of course you can configure both the Eclipse IDE\index{Eclipse!IDE} and IntelliJ IDEA\index{IntelliJ IDEA} to raise an error or a warning if you access a field without \bdq{\lstinline|this.|}, or if you shadow a field through a local variable with the same name, but this is not mandatory, and therefore not completely reliable. Nevertheless, I prefer the \bdq{\lstinline|m\_|} prefix for fields because it is also easier to read.
 
 \bigskip
 
@@ -56,12 +57,12 @@ Method\index{method} and constructor\index{constructor} signatures\index{signatu
 \keeplisting{1}
 \begin{lstlisting}
 public final Contract createContract( final String firstName, final String lastName, final String socialSecurityNumber, final String bankAccountNumber, final String streetAddress, final String city, final String taxId, final String oldContractId ) { … }
-\end{lstlisting}
+\end{lstlisting}\pslabel{ref:MonsterSignature}
 Here it is quite easy to screw up the sequence of parameters and to call \lstinline|createContract()| with the social security number instead of the bank account number and vice versa. Hopefully, this will surface already during testing. How to make this a problem that can be detected already by the compiler is described in chapter \tqfullvref{sec:ValueTypes}.
 
-\bdq{Magic Numbers}\index{magic number} are falling into the same category and are also covered by that chapter.
+\bdq{Magic Numbers}\index{magic number} are falling into the same category and are also covered by \hyperref[sec:ValueTypes]{that chapter}.
 
-Signatures\index{signature} with long lists of boolean parameters are discussed in chapter \tqfullvref{sec:EnumAsFlags}
+Signatures\index{signature} with long lists of boolean parameters are discussed in chapter \tqfullvref{sec:EnumAsFlags}.
 
 Cases like that in the code snippet below require another approach.
 \keeplisting{1}

@@ -202,13 +202,13 @@ public final class DateTimeUtils
      *  @throws EmptyArgumentException  {@code name} is the empty string.
      *  @throws BlankArgumentException  {@code name} is a blank string.
      */
-    public static final <T extends Temporal> T requireWithinRangeArgument( final T arg, final String name, final T start, final TemporalAmount duration ) throws IllegalArgumentException
+    public static final <T extends Temporal> T requireInRangeArgument( final T arg, final String name, final T start, final TemporalAmount duration ) throws IllegalArgumentException
     {
-        final var retValue = (T) requireWithinRangeArgument( arg, name, requireNonNullArgument( start, "start" ), start.plus( requireNonNullArgument( duration, "duration" ) ) );
+        final var retValue = (T) requireInRangeArgument( arg, name, requireNonNullArgument( start, "start" ), start.plus( requireNonNullArgument( duration, "duration" ) ) );
 
         //---* Done *-----------------------------------------------------
         return retValue;
-    }   //  requireWithinRangeArgument()
+    }   //  requireInRangeArgument()
 
     /**
      *  <p>{@summary Checks whether a given value is within the time range
@@ -228,7 +228,7 @@ public final class DateTimeUtils
      *  @throws BlankArgumentException  {@code name} is a blank string.
      */
     @API( status = STABLE, since = "0.25.17" )
-    public static final <T extends Temporal> T requireWithinRangeArgument( final T arg, final String name, final T start, final T end ) throws IllegalArgumentException
+    public static final <T extends Temporal> T requireInRangeArgument( final T arg, final String name, final T start, final T end ) throws IllegalArgumentException
     {
         requireNotBlankArgument( name, "name" );
         final var argInstant = obtainInstant( requireNonNullArgument( arg, "arg" ) );
@@ -243,7 +243,7 @@ public final class DateTimeUtils
 
         //---* Done *-----------------------------------------------------
         return arg;
-    }   //  requireWithinRangeArgument()
+    }   //  requireInRangeArgument()
 
     /**
      *  <p>{@summary Replaces the given instance of

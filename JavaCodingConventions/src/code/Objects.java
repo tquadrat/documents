@@ -62,24 +62,27 @@ public final class Objects
      *  <ul>
      *    <li>{@code fromIndex < 0}</li>
      *    <li>{@code size < 0}</li>
-     *    <li>{@code fromIndex + size > length}, taking into account
-     *    integer overflow</li>
+     *    <li>{@code fromIndex + size > length}, taking into account integer
+     *    overflow</li>
      *    <li>{@code length < 0}, which is implied from the former
      *    inequalities</li>
      *  </ul>
      *
-     *  @param  fromIndex   The lower-bound (inclusive) of the
-     *      sub-interval.
+     *  @param  fromIndex   The lower-bound (inclusive) of the sub-interval.
      *  @param  size    The size of the sub-range.
      *  @param  length  The upper-bound (exclusive) of the range.
      *  @return The {@code fromIndex} if the sub-range is within bounds of
      *      the range.
-     *  @throws IndexOutOfBoundsException   The sub-range is 
+     *  @throws IllegalArgumentException    The sub-range is 
      *      out-of-bounds.
      */
     public static final int checkFromIndexSize( final int fromIndex, final int size, final int length )
     {
-        final var retValue = java.util.Objects.checkFromIndexSize( fromIndex, size, length );
+        if( (long) fromIndex + (long) size > Integer.MAX_VALUE ) throw new IllegalArgumentException( """
+````````````Upperbound of subrange [%d,%d[ is too large\
+````````````""".formatted( fromIndex, (long) fromIndex + (long) size ) );
+
+        final var retValue = checkFromToIndex( fromIndex, fromIndex + size, length );
 
         //---* Done *-----------------------------------------------------
         return retValue;
@@ -105,15 +108,21 @@ public final class Objects
      *  @param  length  The upper-bound (exclusive) the range.
      *  @return The {@code fromIndex} if the sub-range is within bounds of
      *      the range.
-     *  @throws IndexOutOfBoundsException   The sub-range is
+     *  @throws IllegalArgumentException    The sub-range is
      *      out-of-bounds.
      */
     public static final int checkFromToIndex( final int fromIndex, final int toIndex, final int length )
     {
-        final var retValue = java.util.Objects.checkFromToIndex( fromIndex, toIndex, length );
+        if( fromIndex < 0 ) throw new IllegalArgumentException( "fromIndex %d is less than 0".formatted( fromIndex ) );
+        if( toIndex < 0 ) throw new IllegalArgumentException( "toIndex %d is less than 0".formatted( toIndex ) );
+        if( fromIndex > toIndex ) throw new IllegalArgumentException( "fromIndex %d is greater than toIndex %d".formatted( fromIndex, toIndex ) );
+        if( length < 0 ) throw new IllegalArgumentException( "length %d is less than 0".formatted( length ) );
+        if( (fromIndex > length) || (toIndex > length) ) throw new IllegalArgumentException( """
+````````````Subrange [%d,%d[ is out of bounds for range [0,%d[\
+````````````""".formatted( fromIndex, toIndex, length ) );
 
         //---* Done *-----------------------------------------------------
-        return retValue;
+        return fromIndex;
     }   //  checkFromToIndex()
 
     /**
@@ -124,23 +133,87 @@ public final class Objects
      *  following inequalities is true:</p>
      *  <ul>
      *    <li>{@code index < 0}</li>
-     *    <li>{@code index >= length}</li>
-     *    <li>{@code length < 0}, which is implied from the former
+     *    <li>{@code index >= to}</li>
+     *    <li>{@code to < 0}, which is implied from the former
      *    inequalities</li>
      *  </ul>
      *
      *  @param  index   The index.
      *  @param  length  The upper-bound (exclusive) of the range.
      *  @return The {@code index} if it is within bounds of the range.
-     *  @throws IndexOutOfBoundsException   The {@code index} is out-of-bounds.
+     *  @throws IllegalArgumentException    The {@code index} is
+     *      out-of-bounds.
      */
     public static final int checkIndex( final int index, final int length )
     {
-        final var retValue = java.util.Objects.checkIndex( index, length );
+        if( index < 0 ) throw new IllegalArgumentException( "index %d is less than 0".formatted( index ) );
+        if( length < 0 ) throw new IllegalArgumentException( "length %d is less than 0".formatted( length ) );
+
+        final var retValue = checkRange( index, 0, length );
 
         //---* Done *-----------------------------------------------------
         return retValue;
     }   //  checkIndex()
+
+    /**
+     *  <p>{@summary Checks if the {@code value} is within the bounds of
+     *  the range from {@code from} (inclusive) to {@code to}
+     *  (exclusive).}</p>
+     *  <p>The {@code value} is defined to be out-of-bounds if any of the
+     *  following inequalities is true:</p>
+     *  <ul>
+     *    <li>{@code from > to}</li>
+     *    <li>{@code value < from}</li>
+     *    <li>{@code value >= to}</li>
+     *  </ul>
+     *
+     *  @param  value   The value.
+     *  @param  from    The lower-bound (inclusive) of the range.
+     *  @param  to  The upper-bound (exclusive) of the range.
+     *  @return The {@code value} if it is within bounds of the range.
+     *  @throws IllegalArgumentException    The {@code value} is
+     *      out-of-bounds.
+     */
+    public static final int checkRange( final long value, final long from, final long to )
+    {
+        if( from > to ) throw new IllegalArgumentException( "from %d is greater than to %d".formatted( from, to ) );
+        if( (value < from) || (value >= to) ) throw new IllegalArgumentException( """
+````````````The value %d is not within range [%d,%d[\
+````````````""".formatted( value, from, to ) );
+
+        //---* Done *-----------------------------------------------------
+        return value;
+    }   //  checkRange()
+
+    /**
+     *  <p>{@summary Checks if the {@code value} is within the bounds of
+     *  the range from {@code from} (inclusive) to {@code to}
+     *  (exclusive).}</p>
+     *  <p>The {@code value} is defined to be out-of-bounds if any of the
+     *  following inequalities is true:</p>
+     *  <ul>
+     *    <li>{@code from > to}</li>
+     *    <li>{@code value < from}</li>
+     *    <li>{@code value >= to}</li>
+     *  </ul>
+     *
+     *  @param  value   The value.
+     *  @param  from    The lower-bound (inclusive) of the range.
+     *  @param  to  The upper-bound (exclusive) of the range.
+     *  @return The {@code value} if it is within bounds of the range.
+     *  @throws IllegalArgumentException    The {@code value} is
+     *      out-of-bounds.
+     */
+    public static final double checkRange( final double value, final double from, final double to )
+    {
+        if( from > to ) throw new IllegalArgumentException( "from %f is greater than to %f".formatted( from, to ) );
+        if( (value < from) || (value >= to) ) throw new IllegalArgumentException( """
+````````````The value %f is not within range [%f,%f[\
+````````````""".formatted( value, from, to ) );
+
+        //---* Done *-----------------------------------------------------
+        return value;
+    }   //  checkRange()
 
     /**
      *  <p>{@summary Throws the exception provided by the given supplier
@@ -572,6 +645,74 @@ public final class Objects
         //---* Done *-----------------------------------------------------
         return obj;
     }   //  require()
+
+    /**
+     *  <p>{@summary Checks if the argument is within the bounds of the
+     *  range from {@code from} (inclusive) to {@code to} (exclusive).}</p>
+     *  <p>The argument is defined to be out-of-bounds if any of the
+     *  following inequalities is true:</p>
+     *  <ul>
+     *    <li>{@code from > to}</li>
+     *    <li>{@code argument < from}</li>
+     *    <li>{@code argument >= to}</li>
+     *  </ul>
+     *
+     *  @param  arg The argument value.
+     *  @param  name    The parameter name.
+     *  @param  from    The lower-bound (inclusive) of the range.
+     *  @param  to  The upper-bound (exclusive) of the range.
+     *  @return The argument if it is within bounds of the range.
+     *  @throws IllegalArgumentException    The {@code value} is out-of-bounds.
+     *
+     *  @since 0.25.17
+     */
+    @API( status = STABLE, since = "0.25.17" )
+    public static final long requireInRangeArgument( final long arg, final String name, final long from, final long to )
+    {
+        requireNotBlankArgument( name, "name" );
+        
+        if( from > to ) throw new IllegalArgumentException( "from %d is greater than to %d".formatted( from, to ) );
+        if( (arg < from) || (arg >= to) ) throw new IllegalArgumentException( """
+````````````The value %2$d for "%1$s"is not within range [%3$d,%4$d[\
+````````````""".formatted( name, arg, from, to ) );
+
+        //---* Done *----------------------------------------------------------
+        return arg;
+    }   //  requireInRangeArgument()
+
+    /**
+     *  <p>{@summary Checks if the argument is within the bounds of the
+     *  range from {@code from} (inclusive) to {@code to} (exclusive).}</p>
+     *  <p>The argument is defined to be out-of-bounds if any of the
+     *  following inequalities is true:</p>
+     *  <ul>
+     *    <li>{@code from > to}</li>
+     *    <li>{@code argument < from}</li>
+     *    <li>{@code argument >= to}</li>
+     *  </ul>
+     *
+     *  @param  arg The argument value.
+     *  @param  name    The parameter name.
+     *  @param  from    The lower-bound (inclusive) of the range.
+     *  @param  to  The upper-bound (exclusive) of the range.
+     *  @return The argument if it is within bounds of the range.
+     *  @throws IllegalArgumentException    The {@code value} is out-of-bounds.
+     *
+     *  @since 0.25.17
+     */
+    @API( status = STABLE, since = "0.25.17" )
+    public static final double requireInRangeArgument( final double value, final double from, final double to )
+    {
+        requireNotBlankArgument( name, "name" );
+        
+        if( from > to ) throw new IllegalArgumentException( "from %f is greater than to %f".formatted( from, to ) );
+        if( (value < from) || (value >= to) ) throw new IllegalArgumentException( """
+````````````The value %2$f for "%1$s"is not within range [%3$f,%4$f[\
+````````````""".formatted( name, arg, from, to ) );
+
+        //---* Done *----------------------------------------------------------
+        return value;
+    }   //  requireInRangeArgument()
 
     /**
      *  <p>{@summary Checks if the given value {@code obj} is {@null} and
@@ -1048,7 +1189,7 @@ public final class Objects
             throw new IllegalArgumentException( messageSupplier.apply( name, arg ) );
         }
 
-        //---* Done *----------------------------------------------------------
+        //---* Done *-----------------------------------------------------
         return arg;
     }   //  requireValidArgument()
 

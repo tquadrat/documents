@@ -1,4 +1,8 @@
 \section{Checking Method Arguments and Return Values}\label{sec:CheckingMethodParametersAndReturnValues}
+The proactive validation of values before they are used is, in essence, an implementation of bulletpoint \ref{lst:ZoP:DontGuess} of the \ngref, and in most cases, it just prevents one type of errors by replacing it by another type – but the latter one is triggered by \textit{us}, and we have control over it: a \bdq{\lstinline|NullPointerException|\index{java.lang!NullPointerException} at line~324} does not tell us much, different from an \lstinline|IllegalArgumentException|\index{java.lang!IllegalArgumentException} with the message \bdq{\textit{Argument} \bsq{name} \textit{is null}}.
+
+The runtime impact of executing validation code is usually negligible. Furthermore, any truly redundant checks are removed by the runtime optimizations performed by the JIT compiler.
+
 \subsection{Validating the Arguments}
 If your methods\index{method} and constructors\index{constructor} are called with invalid arguments from foreign code, you cannot do much to prevent that. But checking the arguments early within the method\index{method} or constructor\index{constructor} allows to fail fast, and that in turn simplifies (unit) testing.
 
@@ -193,35 +197,40 @@ The comments as in lines~15 and 18 are mandatory.
 \subsection{Checking Arguments in Private Methods}
 A private method is usually called only from your own code within the same class, so that the argument values for that call are completely under your control.
 
-This allows to assume that the arguments of a private method do not need to be checked.
+This allows to assume that the arguments of a private method do not need to be checked. But because the runtime impact of executing validation code is usually negligible, and because truly redundant checks are removed by the JIT compiler, I recommend to check the arguments in private methods, too. Refer also \hyperref[sec:Assertions]{below} to chapter \tqref{sec:Assertions} about the \lstinline|assert| statement.
 
 %------------------------------------------------------------------------------
 
 \subsection{Foreign Code}\label{sec:ForeignCode}
-The methods and constructors from external libraries (but also from the Java Runtime library) may still throw a \lstinline|NullPointerException| if called with a \lstinline|null| argument, but because we are not allowed to catch that exception we have to check the values of the arguments on \lstinline|null| \textit{before} we call a method or a constructor from that foreign code:
+The methods and constructors from external libraries (but also from the Java Runtime library) may still throw a \lstinline|NullPointerException| if called with a \lstinline|null| argument, but because we are not allowed to catch that exception we have to check the values of the arguments on \lstinline|null| \textit{before} we call a method or a constructor from that foreign code:\footnote{The method \lstinline|requireNonNull()| here is the implementation referenced in chapter \tqfullvref{code:Validators}, not that from \lstinline|java.util.Objects::requireNonNull|\index{java.util!Objects!requireNonNull()}.}
+\index{java.util!Arrays!copyOfRange()}
 \begin{lstlisting}
 final var partialArray = copyOfRange( requireNonNull( source ), fromIndex, toIndex );
 \end{lstlisting}
 
-Or we wrap the call to that 3\textsuperscript{rd} method into a method of our own:
+\keeplisting{5}
+Or we wrap the call to that 3\textsuperscript{rd} method into a method of our own:\footnote{The method \lstinline|checkFromToIndex()| here is the implementation referenced in chapter \tqfullvref{code:Validators}, not that from \lstinline|java.util.Objects::checkFromToIndex|\index{java.util!Objects!checkFromToIndex}.}
+\index{java.util!Arrays!copyOfRange()}
 \begin{lstlisting}
 public final static byte [] copyOfRange( final byte [] source, final int fromIndex, final int toIndex )
 {
     final var retValue = Arrays.copyOfRange( requireNonNullArgument( source ), checkFromToIndex( fromIndex, toIndex, source.length ), toIndex );
-	 
+
     //---* Done *----------------------------------------------------
     return retValue;
 }   //  copyOfRange()
 \end{lstlisting}
 
-Of course we can also provide a facade class for the foreign stuff, either by extending the classes (if possible), or by wrapping it:
+Of course we can also provide a facade class for the foreign stuff, either by extending the classes (if possible), or by wrapping it; this works best if the foreign class implements an interface.
+
+Extending the foreign class:
 \begin{lstlisting}
-public final class ForeignFacade extends ForeignClass
+public final class FacadeExtended extends ForeignClass
 {
-    public ForeignFacade( final String value, final Data data )
+    public FacadeExtended( final String value, final Data data )
     {
         super( requireNonNullArgument( value, "value" ), requireNonNullArgument( data, "data" ) );
-    }   //  ForeignFacade()
+    }   //  FacadeExtended()
     
     @Override
     public final void foreignMethod( final String value, final Data data )
@@ -229,18 +238,19 @@ public final class ForeignFacade extends ForeignClass
         super.foreignMethod( requireNonNullArgument( value, "value" ), requireNonNullArgument( data, "data" ) );
     }   //  foreignMethod()
 }
-//  class ForeignFacade
+//  class FacadeExtended
 \end{lstlisting}
 
+Wrapping the foreign class:
 \begin{lstlisting}
-public final class ForeignWrapper
+public final class FacadeWrapped implements ForeignInterface
 {
     private final ForeignClass m_WrappedInstance;
 	
-    public ForeignWrapper( final String value, final Data data )
+    public FacadeWrapped( final String value, final Data data )
     {
         m_WrappedInstance = new ForeignClass( requireNonNullArgument( value, "value" ), requireNonNullArgument( data, "data" ) );
-    }   //  ForeignWrapper()
+    }   //  FacadeWrapped()
     
     @Override
     public final void foreignMethod( final String value, final Data data )
@@ -248,36 +258,42 @@ public final class ForeignWrapper
         m_WrappedInstance.foreignMethod( requireNonNullArgument( value, "value" ), requireNonNullArgument( data, "data" ) );
     }   //  foreignMethod()
 }
-//  class ForeignWrapper
+//  class FacadeWrapped
 \end{lstlisting}
+Without the interface, the \lstinline|FacadeWrapped| instances cannot be used instead of the original \lstinline|ForeignClass| instances.
 
-Regarding other validations, you can decide that your code will either perform them, too, before calling the foreign code, or that your code catches the respective exceptions and wraps them into an \lstinline|IllegalArgumentException|\index{java.lang!IllegalArgumentException}, or you just go with the exceptions from that 3\textsuperscript{rd} party code\footnote{In the latter case, you should check whether the foreign code will be consistent in this regard; if not, you should prefer one of the other two options.}.
+You can also decide that, instead of performing preemptive checks on the arguments, your code will catch the exceptions thrown by the foreign code, and wrap them into \lstinline|IllegalArgumentException|\index{java.lang!IllegalArgumentException}s. But as we discussed already in chapter \tqfullvref{sec:ExceptionCosts}, exceptions are not for free and should be avoided when possible. In addition, if the foreign code does not really distinguish different error conditions through different exception types, the exception handling may get quite complex.
+
+Sometimes a mixed approach is possible, where you only check for \lstinline|null| before calling a foreign method, but leave the other validations for the 3\textsuperscript{rd} party code; if that throws a validation exception\index{validation exception} when failing, you can even let that pass. But you should check the documentation thoroughly whether the foreign code will be consistent in this regard; if not, you should prefer one of the other options.
 
 %------------------------------------------------------------------------------
 
 \subsection{Assertions}\label{sec:Assertions}
-Java~1.4 introduced the new keyword \lstinline|assert|\autocite{ORACLE_DOC_LANGUAGE_SPECIFICATION:Assert} to the language. At first glance, this looks like the appropriate argument-checking feature – but~… 
+Java~1.4 introduced the new keyword \lstinline|assert|\index{assert} \autocite{ORACLE_DOC_LANGUAGE_SPECIFICATION:Assert} to the language. At first glance, this looks like the appropriate argument-checking feature – but~… 
 \begin{quote}
-“[…]Java's assert keyword is unique in two very interesting ways:
+``[…] Java's \lstinline|assert|\index{assert} keyword is unique in two very interesting ways:
 
 \begin{enumerate}
-\item{The intended use of this keyword is for test environments, or for temporarily performing debugging routines on production systems. No other keyword is targeted toward testing and debugging in the same way as the Java assert statement.}
-\item{The Java assert keyword is ignored when the Java Virtual Machine (JVM) is run using a default configuration. At startup, a special enableassertions runtime variable must be passed to the JVM as a command-line argument in order for code associated with with a Java assert to be executed. There is no other keyword in the Java language that is disabled by default at runtime.}
+	\item{The intended use of this keyword is for test environments, or for temporarily performing debugging routines on production systems. No other keyword is targeted toward testing and debugging in the same way as the Java \lstinline|assert|\index{assert} statement.}
+
+	\item{The Java \lstinline|assert|\index{assert} keyword is ignored when the Java Virtual Machine (JVM) is run using a default configuration. At startup, a special \texttt{enableassertions} runtime variable must be passed to the JVM as a command-line argument in order for code associated with with a Java \lstinline|assert|\index{assert} to be executed. There is no other keyword in the Java language that is disabled by default at runtime.}
 \end{enumerate}
-[…]”\\ Cameron McKenzie, TechTarget\autocite{SERVERSIDE:JavaAssert}
+[…]''\\ Cameron McKenzie\index{McKenzie, Cameron}, TechTarget \autocite{SERVERSIDE:JavaAssert}
 \end{quote}
 
-The validation of arguments and return values has to be active also in production, not only during test, and it should not be possible to switch off that validation. Therefore \lstinline|assert| is not suitable for general validation. 
+\lstinline|assert|\index{assert} is not suitable for general validation, because the validation of arguments and return values has to be active also in production, not only during test, and it should not be possible to switch off that validation. 
 
 As said in \jls\autocite{ORACLE_DOC_LANGUAGE_SPECIFICATION:Assert}:
 \begin{quote}
-“[Because they can be disabled], assertions should not be used for argument checking in \lstinline|public| methods. Argument checking is typically part of the contract of a method, and this contract must be upheld whether assertions are enabled or disabled.
+``[Because they can be disabled], assertions should not be used for argument checking in \lstinline|public| methods. Argument checking is typically part of the contract of a method, and this contract must be upheld whether assertions are enabled or disabled.
 
-A secondary problem with using assertions for argument checking is that erroneous arguments should result in an appropriate run-time exception […]. An assertion failure will not throw an appropriate exception. Again, it is not illegal to use assertions for argument checking on public methods, but it is generally inappropriate. It is intended that \lstinline|AssertionError|\index{java.lang!AssertionError} never be caught, but it is possible to do so, thus the rules for \lstinline|try| statements should treat assertions appearing in a \lstinline|try| block similarly to the current treatment of throw statements.”
+A secondary problem with using assertions for argument checking is that erroneous arguments should result in an appropriate run-time exception […]. An assertion failure will not throw an appropriate exception. Again, it is not illegal to use assertions for argument checking on public methods, but it is generally inappropriate. It is intended that \lstinline|AssertionError|\index{java.lang!AssertionError} \autocite{ORACLE_DOC_ASSERTIONERROR_CLASS} never be caught, but it is possible to do so, thus the rules for \lstinline|try| statements should treat assertions appearing in a \lstinline|try| block similarly to the current treatment of throw statements.''
 \end{quote}
 
-Because it is acceptable to omit the validation for \lstinline|private| methods and constructors, when the \textit{caller} guarantees that the arguments are valid, you should add \lstinline|assert| statements here that check the arguments\autocite{ORACLE_DOC_ASSERTIONS}. These are active during the testing phase, verifying that the caller will really invoke the method with valid arguments only, but switched off in production.
+When the \textit{caller} guarantees that the arguments are valid, it is acceptable to omit the argument validation for private methods and constructors. Instead you should 
+add \lstinline|assert|\index{assert} statements that check the arguments as described in \autocite{ORACLE_DOC_ASSERTIONS}. These are active during the testing phase, verifying that the caller will really invoke the method with valid arguments only, but switched off in production.
 
+\keeplisting{20}
 This can look like this:
 \begin{lstlisting}
 public final class MyClass
@@ -298,53 +314,22 @@ public final class MyClass
     
     public static final Optional<MyClass> myFactory( final String value1, final String value2 )
     {
-    	final var retValue = Optional.ofNullable( nonNull( value1 ) ? new MyClass( value1 ) : null ); 
-    	if( nonNull( value2 ) ) retValue.ifPresent( v -> v.myMethod( value2 ) );
-    	
-    	//---* Done *---------------------------------------------------
-    	return retValue;
+        final var retValue = Optional.ofNullable( nonNull( value1 ) ? new MyClass( value1 ) : null ); 
+        if( nonNull( value2 ) ) retValue.ifPresent( v -> v.myMethod( value2 ) );
+
+        //---* Done *--------------------------------------------------------
+        return retValue;
     }   //  myFactory()
 }
 //  class MyClass
 \end{lstlisting}
 
-In the same way you can check the values returned by method calls, in particular those returned by methods from foreign code. But you should not use \lstinline|assert| to check results that depend from external conditions, like the existence of files or whether a connection attempt was successful.
+In the same way you can check the values returned by method calls, in particular those returned by methods from foreign code. But you should not use \lstinline|assert|\index{assert} to check results that depend from external conditions, like the existence of files or whether a connection attempt was successful.
+
+\subsection{Checking Return Values}
+
+\chapter*{Roadwork ahead!}
 
 %==============================================================================
 % End of file!!
 %==============================================================================
-
-\subsubsection{Principles}
-\begin{enumerate}[label=P\arabic*.]
-\item{A \lstinline|NullPointerException| indicates a serious programming bug.
-
-A thrown \lstinline|NullPointerException|\autocite{ORACLE_DOC_NULLPOINTEREXCEPTION_CLASS} reveals that either a method argument or a return value was not properly checked before it was further used.
-
-Your code should never throw a \lstinline|NullPointerException|!\footnote{And, of course, your code should also never catch a \lstinline|NullPointerException|. Instead it should be treated in the same way as an \lstinline|Error|.} Nevertheless, values can still be \lstinline|null|, for various reasons, and if this is indicating an error condition, this has to be signalled.}
-
-\item{Each method or constructor argument needs to be validated.
-
-The arguments must be checked for \lstinline|null|, but also to ensure that they meet any further specifications (e.g. that they are in a given range of values).}
-
-\item{Consolidate the validation methods in one place.
-
-To avoid that you repeat yourself on validating the arguments (refer to the \ngref~ bullet point \ref{lst:ZoP:DRY}) you should consider to provide a utility class\index{class!utility class} as central location for validation methods; using (domain) value types would be an alternative (refer to chapter \tqfullvref{sec:ValueTypes}).}
-
-\item{Validate any return value.
-
-If \lstinline|null| is a valid return value of an invoked method, check whether the returned value is not \lstinline|null| before further using that value. In particular if the invoked method is not part of the code written by you.}
-
-\item{Fail fast.
-
-Arguments and return values should be checked as soon as possible, so that illegal values are detected fast – and before damage can be caused.}
-
-\item{Avoid \lstinline|null| as a valid return value.
-
-At least methods that are part of a public API (methods that are \lstinline|public| or \lstinline|protected|) should not return \lstinline|null|.}
-\end{enumerate}
-
-Consequently, you need to check the arguments for each and every method and constructor. 
-In case an argument value is invalid, your should throw an \lstinline|java.lang.IllegalArgumentException|\autocite{ORACLE_DOC_ILLEGALARGUMENTEXCEPTION_CLASS} or another exception derived from that; chapter \tqvref{sec:ValidationExceptions} provides some sample implementations for exceptions that can be used to signal an invalid argument.
-
-Beside the arguments to a method or constructor, you also have to check the values that are returned by a method call, at least that they are not \lstinline|null|. But don't be paranoid: if the specification of the called method clearly declares that the method will not return \lstinline|null|, you should trust it\footnote{Although you can still add an \lstinline|assert| statement to ensure that – see chapter \tqfullvref{sec:Assertions}.}.
-

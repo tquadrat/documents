@@ -36,6 +36,43 @@ Consequently, we are focussing to implementation and logical errors for the rema
 
 \subsubsection{Principles}
 \begin{enumerate}[label=P\arabic*.]
+\item{A \lstinline|NullPointerException| indicates a serious programming bug.
+
+A thrown \lstinline|NullPointerException|\autocite{ORACLE_DOC_NULLPOINTEREXCEPTION_CLASS} reveals that either a method argument or a return value was not properly checked before it was further used.
+
+Your code should never throw a \lstinline|NullPointerException|!\footnote{And, of course, your code should also never catch a \lstinline|NullPointerException|. Instead it should be treated in the same way as an \lstinline|Error|.} Nevertheless, values can still be \lstinline|null|, for various reasons, and if this is indicating an error condition, this has to be signalled.}
+
+\item{Each method or constructor argument needs to be validated.
+
+The arguments must be checked for \lstinline|null|, but also to ensure that they meet any further specifications (e.g. that they are in a given range of values).}
+
+\item{Consolidate the validation methods in one place.
+
+To avoid that you repeat yourself on validating the arguments (refer to the \ngref~ bullet point \ref{lst:ZoP:DRY}) you should consider to provide a utility class\index{class!utility class} as central location for validation methods; using (domain) value types would be an alternative (refer to chapter \tqfullvref{sec:ValueTypes}).}
+
+\item{Validate any return value.
+
+If \lstinline|null| is a valid return value of an invoked method, check whether the returned value is not \lstinline|null| before further using that value. In particular if the invoked method is not part of the code written by you.}
+
+\item{Fail fast.
+
+Arguments and return values should be checked as soon as possible, so that illegal values are detected fast – and before damage can be caused.}
+
+\item{Avoid \lstinline|null| as a valid return value.
+
+At least methods that are part of a public API (methods that are \lstinline|public| or \lstinline|protected|) should not return \lstinline|null|.}
+\end{enumerate}
+
+Consequently, you need to check the arguments for each and every method and constructor. 
+In case an argument value is invalid, your should throw an \lstinline|java.lang.IllegalArgumentException|\autocite{ORACLE_DOC_ILLEGALARGUMENTEXCEPTION_CLASS} or another exception derived from that; chapter \tqvref{sec:ValidationExceptions} provides some sample implementations for exceptions that can be used to signal an invalid argument.
+
+Beside the arguments to a method or constructor, you also have to check the values that are returned by a method call, at least that they are not \lstinline|null|. But don't be paranoid: if the specification of the called method clearly declares that the method will not return \lstinline|null|, you should trust it\footnote{Although you can still add an \lstinline|assert| statement to ensure that – see chapter \tqfullvref{sec:Assertions}.}.
+
+
+
+
+\subsubsection{Principles}
+\begin{enumerate}[label=P\arabic*.]
 \item{Utilise the capabilities of your development tools to detect bugs as soon as possible.
 
 Java is a strongly typed language, and this makes the compiler a powerful tool in the regard, given that you design your code in a manner that it can detect errors.}

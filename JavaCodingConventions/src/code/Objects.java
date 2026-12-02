@@ -701,17 +701,17 @@ public final class Objects
      *  @since 0.25.17
      */
     @API( status = STABLE, since = "0.25.17" )
-    public static final double requireInRangeArgument( final double value, final double from, final double to )
+    public static final double requireInRangeArgument( final double arg, final String name, final double from, final double to )
     {
         requireNotBlankArgument( name, "name" );
         
         if( from > to ) throw new IllegalArgumentException( "from %f is greater than to %f".formatted( from, to ) );
-        if( (value < from) || (value >= to) ) throw new IllegalArgumentException( """
+        if( (arg < from) || (arg >= to) ) throw new IllegalArgumentException( """
 ````````````The value %2$f for "%1$s"is not within range [%3$f,%4$f[\
 ````````````""".formatted( name, arg, from, to ) );
 
         //---* Done *----------------------------------------------------------
-        return value;
+        return arg;
     }   //  requireInRangeArgument()
 
     /**

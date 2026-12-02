@@ -42,7 +42,7 @@ while( notNull( line = reader.readLine() ) )
 \end{lstlisting}
 is valid, although not much intuitive.
 
-That a dropped equals sign in a comparison slips through can only happen in Java with a boolean variable (\bdq{\lstinline|if( a == false )|}); it can be easily avoided by omitting the comparison completely: \bdq{\lstinline|if( !a )|} is absolutly sufficient.
+That a dropped equals sign in a comparison slips through can only happen in Java with a boolean variable (\bdq{\lstinline|if( a == false )|}); this can be easily avoided by omitting the comparison completely: \bdq{\lstinline|if( !a )|} is absolutly sufficient.
 
 Quite frequently you see in Java programs that \lstinline|equals()| is called on a string literal (\bdq{\lstinline|"text".equals( arg )|}\index{java.lang!String!equals()}). This is related to the idea above. \lstinline|arg| could be \lstinline|null|, causing 
 a \lstinline|NullPointerException|\index{java.lang!NullPointerException} by \bdq{\lstinline|arg.equals( "text" )|}\index{java.lang!String!equals()} in that case. But it is impossible that the literal is \lstinline|null| and the check on \lstinline|arg| can be spared.

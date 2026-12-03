@@ -246,7 +246,7 @@ Wrapping the foreign class:
 public final class FacadeWrapped implements ForeignInterface
 {
     private final ForeignClass m_WrappedInstance;
-	
+
     public FacadeWrapped( final String value, final Data data )
     {
         m_WrappedInstance = new ForeignClass( requireNonNullArgument( value, "value" ), requireNonNullArgument( data, "data" ) );
@@ -326,9 +326,14 @@ public final class MyClass
 
 In the same way you can check the values returned by method calls, in particular those returned by methods from foreign code. But you should not use \lstinline|assert|\index{assert} to check results that depend from external conditions, like the existence of files or whether a connection attempt was successful.
 
-\subsection{Checking Return Values}
+%------------------------------------------------------------------------------
 
-\chapter*{Roadwork ahead!}
+\subsection{Checking Return Values}
+It would be excessive to validate the return value of every single method\index{method} called. But if the documentation for the called method\index{method} indicates that \lstinline|null| is a valid return value, it is mandatory to check the return value before using it.
+
+The core message of the quote often attributed to Lenin\index{Lenin, Wladimir Iljitsch} – \bdq{Trust is good, control is better} – is also applicable to programming. That's why it is not a generally bad idea to verify return values using \lstinline|assert|\index{assert}.
+
+In principle, however, you should trust the contract represented by the documentation of a method.
 
 %==============================================================================
 % End of file!!

@@ -3,11 +3,11 @@ The usual weapon to fight implementation and logical errors are (unit\index{unit
 
 But some of these errors can be prevented by swapping them to compiler errors. From a book about Java programming\index{Simmons, Robert Jr.}
 \begin{quote}
-“One fundamental principle of programming is that, generally, it is best to swap a logic error for a compiler error. Compiler errors tend to be found in seconds and are corrected just as fast. Syntax errors are a good example […]
+``One fundamental principle of programming is that, generally, it is best to swap a logic error for a compiler error. Compiler errors tend to be found in seconds and are corrected just as fast. Syntax errors are a good example […]
 
-Logic errors, on the other hand, are the bane of all programmers. They hide and hate to reveal themselves. Logic errors seem to have minds of their own, constantly evading detection and dodging your efforts to pin down their cause. They can easily take a thousand times more effort to solve than the worst compiler errors. Worst of all, many logic errors are not found at all and occur only intermittently in sensitive places, which causes your customer to scream for a fix. Logic errors often require you to throw thousands of man-hours at them, only to finally discover that they are minor typos.”
+Logic errors, on the other hand, are the bane of all programmers. They hide and hate to reveal themselves. Logic errors seem to have minds of their own, constantly evading detection and dodging your efforts to pin down their cause. They can easily take a thousand times more effort to solve than the worst compiler errors. Worst of all, many logic errors are not found at all and occur only intermittently in sensitive places, which causes your customer to scream for a fix. Logic errors often require you to throw thousands of man-hours at them, only to finally discover that they are minor typos.''
 
-Robert Simmons Jr.: \textit{Hardcore Java} \autocite{Simmons:HARDCORE_JAVA}
+Robert Simmons Jr.\index{Simmons, Robert Jr.} \textit{Hardcore Java} \autocite{Simmons:HARDCORE_JAVA}
 \end{quote}
 
 A very prominent example of this approach originates in C\index{C}/\mbox{C++}\index{C++} programming and is only applicable to \Java programming to a very limited extent; nevertheless, it illustrates the concept very well.
@@ -82,6 +82,72 @@ public final class Box
 This is problematic in two ways: first, it is easy to mix up width, length and height; second, nothing is said about the dimensions: are the values meter, feet or parsecs?
 
 The first topic can be addressed through a builder, as described in chapter \tqfullvref{sec:ConstructorsBuildersFactories}, the second is also discussed in chapter \tqfullvref{sec:ValueTypes}.
+
+\bigskip
+
+\textit{Generics} are another feature that helps to prevent runtime errors by swapping them into compiler errors. It was added to the language such a long time ago that most people have forgotten why it was originally introduced.
+
+\begin{quote}
+``Generics were introduced in Java~5 to ensure type safety and code reusability. They allow defining classes, interfaces, and methods that can operate on various data types without sacrificing type safety.
+
+Key Benefits:
+\begin{itemize}
+	\item{Prevents \lstinline|ClassCastException|\index{java.lang!ClassCastException} \autocite{ORACLE_DOC_CLASSCASTEXCEPTION_CLASS} (occurs when you try to cast an object to a class that it is not an instance of, leading to a runtime error).}
+	\item{Provides strong type checking at compile time.}
+	\item{Reduces Code Redundancy.}
+\end{itemize}''
+    
+Deepak Maurya\index{Maurya, Deepak}: \textit{Generics in Java} \autocite{Maurya:GenericsInJava}
+\end{quote}
+
+The following code was valid for Java versions previous to Java~5 (and it is still valid):
+\keeplisting{4}
+\begin{lstlisting}
+// DON'T DO THIS AT HOME!!
+final Map map = new HashMap();
+map.put( new Date(), "Text" );
+map.put( new Integer( 42 ), new File( "." ) );
+map.put( FALSE, TRUE );
+\end{lstlisting}
+Since Java~5, you would declare the \lstinline|Map|\index{java.util!Map} variable like this (if you want to store \lstinline|String|\index{java.lang!String} values, indexed by a \lstinline|Date|\index{java.util!Date}):
+\keeplisting{4}
+\begin{lstlisting}
+final Map<Date,String> map = new HashMap<>();
+map.put( new Date(), "Text" );
+map.put( new Integer( 42 ), new File( "." ) ); // Doesn't compile!
+map.put( FALSE, TRUE ); // Doesn't compile neither!
+\end{lstlisting}
+
+With generics, the signature\index{signature} for a method \lstinline|requireNonNull()| that takes a reference, checks it against \lstinline|null| and returns it looks like this:
+\begin{lstlisting}
+public final static <T> T requireNonNull( final T value ) { … }
+\end{lstlisting}
+
+If can be used like this:
+\begin{lstlisting}
+final String text = requireNonNull( getText() );
+final Instant date = requireNonNull( getTimestamp() );
+\end{lstlisting}
+
+Without generics, we would have to write it like this:
+\begin{lstlisting}
+public final static Object requireNonNull( final Object value ) { … }
+
+final String text = (String) requireNonNull( getText() );
+final Instant date = (Instant) requireNonNull( getTimestamp() );
+\end{lstlisting}
+
+Or we overwrite the method for each type:
+\begin{lstlisting}
+public final static String requireNonNull( final String value ) { … }
+public final static Instant requireNonNull( final Instant value ) { … }
+\end{lstlisting}
+
+Obviously the latter approach is not really feasible, while that one with \lstinline|java.lang.Object|\index{java.lang!Object} as the parameter type is error prone.
+
+The lesson is to use generics instead of \lstinline|Object| whenever you define classes, interfaces, or methods that are intended to work with different data types, without having to specify the exact type in advance.
+
+We discuss this further in chapter \tqfullvref{sec:GenericTypes}.
 
 \bigskip
 

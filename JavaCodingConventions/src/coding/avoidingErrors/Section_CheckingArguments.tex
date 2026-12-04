@@ -161,6 +161,25 @@ The chapter \tqfullvref{code:ValidationMethods} provides code for the mentioned 
 m_Attribute = requireValidArgument( arg, "arg", v -> nonNull( v ) && isValid( v ), (n,v) -> composeMessage( n, v ) );
 \end{lstlisting}
 
+\keeplisting{9}
+You should avoid the need to test for the type (the class) of an argument:\footnote{Just as a reminder: \lstinline|null| is not an instance of \lstinline|java.lang.String|\index{java.lang!String}.}
+\begin{lstlisting}
+// NOT RECOMMENDED!
+public final void myMethod( final Object arg )
+{
+    if( arg instanceof String )
+    {
+        // Process the argument …
+    }
+    else
+    {
+        throw new IllegalArgumentException( "arg is not a String" );
+    }
+}   //  myMethod()
+\end{lstlisting}
+
+This topic is discussed in more detail in chapter \tqfullvref{sec:GenericTypes}.
+
 %------------------------------------------------------------------------------
 
 \subsection{Delegating the Validation}
@@ -334,6 +353,12 @@ It would be excessive to validate the return value of every single method\index{
 The core message of the quote often attributed to Lenin\index{Lenin, Wladimir Iljitsch} – \bdq{Trust is good, control is better} – is also applicable to programming. That's why it is not a generally bad idea to verify return values using \lstinline|assert|\index{assert}.
 
 In principle, however, you should trust the contract represented by the documentation of a method.
+
+A special case are raw collections\index{raw collection} and their accessor methods\index{method!accessor method}. A raw collection is an instance of a collection that was defined without a type parameter.
+
+\chapter*{Roadwork ahead!}
+
+Tabelle mit gegenüberstellung Raw <-> Generic
 
 %==============================================================================
 % End of file!!

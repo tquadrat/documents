@@ -2,10 +2,13 @@
 This chapter brings together a number of minor measures for avoiding troublesome runtime errors that do not fit thematically into the preceding chapters.
 
 \subsection{Utilise the Java Type System}
-\Java is a strong typed language, and its type system is quite useful for the prevention of runtime errors; we discussed that already in chapter \tqfullvref{sec:SwapToCompilerErrors}, with a focus on generating compile time errors, and it is again topic in chapter \tqfullvref{sec:ValueTypes}.
+\Java is a strongly typed language, and its type system is very useful for avoidin runtime errors; we have already discussed this in chapter \tqfullvref{sec:SwapToCompilerErrors}, with a focus on generating compile time errors, and it is adressed again in chapters \tqfullvref{sec:ValueTypes} and \tqfullvref{sec:GenericTypes}.
 
+In \Java, all classes have \lstinline|java.lang.Object|\index{java.lang!Object} as a superclass — a fact that was historically (prior to Java~5) leveraged for purposes such as defining the classes in the collections framework.
 
+To take full advantage of Java’s type system, it is necessary to define methods for specific types. Polymorphism allows for the definition of the same method (or, more precisely, the same method name) for different types — a practice known as method overloading. This enables the compiler or the JVM to select the appropriate variant, rather than writing a method that operates on \lstinline|java.lang.Object|\index{java.lang!Object} and then executing different code internally based on the actual runtime type.
 
+Furthermore, a method should not have \lstinline|java.lang.Object|\index{java.lang!Object} as its return type, as this would force the caller to cast the result to the actual, intended type.
 
 \chapter*{Roadwork ahead!}
 

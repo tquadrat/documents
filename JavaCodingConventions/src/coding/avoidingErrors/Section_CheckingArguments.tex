@@ -354,11 +354,113 @@ The core message of the quote often attributed to Lenin\index{Lenin, Wladimir Il
 
 In principle, however, you should trust the contract represented by the documentation of a method.
 
+\bigskip
+
 A special case are raw collections\index{raw collection} and their accessor methods\index{method!accessor method}. A raw collection is an instance of a collection that was defined without a type parameter.
 
-\chapter*{Roadwork ahead!}
+\keeplisting{14}
+\begin{tabular}{ll}
+\rule[-1ex]{0pt}{2.5ex} \textbf{Raw Collection} & \textbf{Collection with Type Parameter} \\ 
+\rule[-1ex]{0pt}{2.5ex}
+\begin{minipage}{0.48\textwidth}
+\begin{lstlisting}
+List list = new ArrayList();
+Map map = new HashMap();
+Set set = new HashSet();
+\end{lstlisting}
+\end{minipage} & 
 
-Tabelle mit gegenüberstellung Raw <-> Generic
+\begin{minipage}{0.48\textwidth}
+\begin{lstlisting}[numbers=none]
+List<T> list = new ArrayList<>();
+Map<K,V> map = new HashMap<>();
+Set<T> set = new HashSet<>();
+\end{lstlisting}
+\end{minipage} \\ 
+
+\rule[-1ex]{0pt}{2.5ex}
+\begin{minipage}{0.48\textwidth}
+This will compile:
+\begin{lstlisting}[firstnumber=4]
+final X data = …;
+final Y key = …;
+list.add( data );
+map.put( key, data );
+set.add( data );
+\end{lstlisting}
+\end{minipage} & 
+
+\begin{minipage}{0.48\textwidth}
+This will not compile:
+\begin{lstlisting}[numbers=none]
+final X data = …;
+final Y key = …;
+list.add( data );
+map.put( key, data );
+set.add( data );
+\end{lstlisting}
+\end{minipage} \\ 
+
+\rule[-1ex]{0pt}{2.5ex}
+\begin{minipage}{0.48\textwidth}
+Returns a \lstinline|java.lang.Object|\index{java.lang!Object} instance:
+\begin{lstlisting}[firstnumber=9]
+Object v = list.get( 0 );
+Object v = map.get( key );
+\end{lstlisting}
+\end{minipage} & 
+
+\begin{minipage}{0.48\textwidth}
+Returns instances of \lstinline|T| or \lstinline|V|:
+\begin{lstlisting}[numbers=none]
+T v = list.get( 0 );
+V v = map.get( key );
+\end{lstlisting}
+\end{minipage} \\ 
+
+\rule[-1ex]{0pt}{2.5ex}
+\begin{minipage}{0.48\textwidth}
+\begin{lstlisting}[firstnumber=11]
+for( final Object v : list ) { … }
+for( final Object v : set ) { … }
+\end{lstlisting}
+\end{minipage} & 
+
+\begin{minipage}{0.48\textwidth}
+\begin{lstlisting}[numbers=none]
+for( final T v : list ) { … }
+for( final V v : set ) { … }
+\end{lstlisting}
+\end{minipage} \\ 
+\end{tabular} 
+
+Generics are part of the Java programming language since 2004, so that raw collections should, by now, effectively be extinct. Nevertheless, there are some (older) libraries still using them.
+
+\keeplisting{4}
+If you have to work with a raw collection, you should validate the type of the values that you get back from these collections before you cast them, at least with an \lstinline|assert|:
+\begin{lstlisting}
+Object o = list.get( 0 );
+assert o instanceof String : "A String was expected";
+processString( (String) o );
+\end{lstlisting}
+
+\keeplisting{9}
+A permanent validation may look like this:
+\begin{lstlisting}
+Object o;
+if( (o = list.get( 0 )) instanceof String s )
+{
+    processString( s );
+}
+else
+{
+    throw new Exception( """
+````````We expected a String, but got something else: %s\
+````````""".formatted( nonNull( o ) ? o.getClass().getName() : "null" );
+}
+\end{lstlisting}
+
+Chapter \tqvref{sec:GenericTypes} discusses generic types in more detail.
 
 %==============================================================================
 % End of file!!

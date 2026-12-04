@@ -4981,6 +4981,103 @@ And of course, there is only one \lstinline|yield|\index{switch!yield} statement
 %------------------------------------------------------------------------------
 
 %------------------------------------------------------------------------------
+\section{ISerialization}\label{sec:Serialization}
+\hrulefill\newpage 
+\section{-------------------------------------------- Proceed from here!}
+\subsection{-------------------------------------------- Proceed from here!}
+\subsubsection{-------------------------------------------- Proceed from here!}
+\lipsum[1]
+
+%\subsubsection{Principles}
+\begin{enumerate}[label=P\arabic*.]
+\item{one}
+\item{two}
+\item{three}
+\end{enumerate}
+
+\begin{itemize}[nosep]
+\item{one}
+\item{two}
+\item{three}
+\end{itemize}
+
+\section{Prevent Serialization}
+\begin{lstlisting}
+/**
+ *  <p>{@summary Prevent deserialisation.}</p>
+ *
+ *  @param  ignored The input stream.
+ *  @throws NotSerializableException    Always.
+ */
+@Serial
+private void readObject( final ObjectInputStream ignored ) throws IOException
+{
+    throw new NotSerializableException( getClass().getName() );
+}   //  readObject()
+
+/**
+ *  <p>{@summary Prevent deserialisation.}</p>
+ *
+ *  @throws NotSerializableException    Always.
+ */
+@Serial
+private void readObjectNoData() throws ObjectStreamException
+{
+    throw new NotSerializableException( getClass().getName() );
+}   //  readObjectNoData()
+
+/**
+ *  <p>{@summary Prevent serialisation.}</p>
+ *
+ *  @param  ignored The output stream.
+ *  @throws NotSerializableException    Always.
+ */
+@Serial
+private void writeObject( final ObjectOutputStream ignored ) throws NotSerializableException
+{
+    throw new NotSerializableException( getClass().getName() );
+}   //  writeObject()
+\end{lstlisting}
+
+How to prevent serialisation in Java? The instances of a particular class may not be serialised at all.
+
+Es genügt nicht immer, Serializable einfach nicht zu implementieren. Das reicht nur, wenn weder die Klasse noch eine Oberklasse Serializable ist und auch keine Unterklasse es hinzufügen kann.
+
+1. Klasse implementiert Serializable nicht: Standardfall, ObjectOutputStream wirft NotSerializableException.
+
+2. Oberklasse ist Serializable: Serialisierung explizit verbieten:
+
+java
+private void writeObject( final ObjectOutputStream out ) throws IOException
+{
+    throw new NotSerializableException( getClass().getName() );
+}
+
+private void readObject( final ObjectInputStream in ) throws IOException
+{
+    throw new NotSerializableException( getClass().getName() );
+}
+
+private void readObjectNoData() throws ObjectStreamException
+{
+    throw new NotSerializableException( getClass().getName() );
+}
+
+readObject() ist wichtig, um auch Deserialisierung manipulierter Streams zu blockieren.
+
+3. Unterklassen absichern: Die Klasse final machen. Andernfalls kann eine Unterklasse Serializable implementieren. Die obigen Methoden sind private und werden nicht vererbt, wirken aber pro Klasse in der Hierarchie, d. h. die Sperre in der Oberklasse greift auch für Unterklassen.
+
+4. Sonderfälle:
+
+record: writeObject/readObject werden ignoriert. Stattdessen writeReplace() (wirft Exception) und readObject() (wirft Exception) verwenden, oder gar nicht Serializable implementieren.
+enum: Serialisierung ist per Spezifikation nicht abschaltbar. Ein Enum kann nicht „nicht serialisierbar“ sein.
+
+5. Zusätzlich (Java 9+): Prozessweit mit einem ObjectInputFilter (JEP 290, -Djdk.serialFilter=!meine.Klasse;...) Deserialisierung bestimmter Klassen ablehnen. Das ersetzt aber nicht die Sperre in der Klasse selbst.
+
+
+
+%------------------------------------------------------------------------------
+
 
 %------------------------------------------------------------------------------
 \section{Internationalisation}\label{sec:I18n}

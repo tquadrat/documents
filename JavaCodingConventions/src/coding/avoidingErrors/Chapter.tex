@@ -26,6 +26,33 @@ Consequently, we are focussing to implementation and logical errors for the rema
 \input{coding/avoidingErrors/Section_CheckingArguments}
 \input{coding/avoidingErrors/Section_Miscellaneous}
 
+\section{Summary}
+
+\subsubsection{Principles}
+\begin{enumerate}[label=P\arabic*.]
+	\item{}
+
+	\item{Each method or constructor argument needs to be validated.
+
+The arguments must be checked for \lstinline|null|, but also to ensure that they meet any further specifications (e.g. that they are in a given range of values).}
+
+	\item{Consolidate the validation methods in one place.
+
+To avoid that you repeat yourself on validating the arguments (refer to the \ngref~ bullet point \ref{lst:ZoP:DRY}) you should consider to provide a utility class\index{class!utility class} as central location for validation methods; using (domain) value types would be an alternative (refer to chapter \tqfullvref{sec:ValueTypes}).}
+
+	\item{Validate any return value.
+
+If \lstinline|null| is a valid return value of an invoked method, check whether the returned value is not \lstinline|null| before further using that value. In particular if the invoked method is not part of the code written by you.}
+
+	\item{Fail fast.
+
+Arguments and return values should be checked as soon as possible, so that illegal values are detected fast – and before damage can be caused.}
+
+	\item{Avoid \lstinline|null| as a valid return value.
+
+At least methods that are part of a public API (methods that are \lstinline|public| or \lstinline|protected|) should not return \lstinline|null|.}
+\end{enumerate}
+
 %==============================================================================
 % End of file!!
 %==============================================================================

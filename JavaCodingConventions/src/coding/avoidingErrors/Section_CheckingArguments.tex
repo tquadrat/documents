@@ -6,7 +6,7 @@ The runtime impact of executing validation code is usually negligible. Furthermo
 \subsection{Validating the Arguments}
 If your methods\index{method} and constructors\index{constructor} are called with invalid arguments from foreign code, you cannot do much to prevent that. But checking the arguments early within the method\index{method} or constructor\index{constructor} allows to fail fast, and that in turn simplifies (unit) testing.
 
-A failed argument check must throw a validation exception\index{validation exception} – that is an \lstinline|IllegalArgumentException|\index{java.lang!IllegalArgumentException} or an exception that extends that class. We discussed validation exceptions\index{validation exception} in chapter \tqvref{sec:ValidationExceptions}.
+A failed argument check must throw a validation exception\index{validation exception} – that is an \lstinline|java.lang.IllegalArgumentException|\index{java.lang!IllegalArgumentException} or an exception that extends that class. We discussed validation exceptions\index{validation exception} in chapter \tqvref{sec:ValidationExceptions}.
 
 At very least, all object references that are not explicitly allowed to be \lstinline|null| must be checked to be not \lstinline|null|. Next, the value range and/or format must be checked according to the specification of the parameter.
 
@@ -127,7 +127,7 @@ public Contract( final Name name, final SocialSecurityNumber socialSecurityNumbe
 }   //  Contract()
 \end{lstlisting}
 
-Now your code must check only whether the arguments are \lstinline|null|, because the respective classes for the values take care of the proper format.
+Now your code must check only whether the arguments are \lstinline|null|, because the associated classes for the values take care of the proper format of the respective arguments.
 
 \bigskip
 
@@ -242,6 +242,7 @@ public final static byte [] copyOfRange( final byte [] source, final int fromInd
 
 Of course we can also provide a facade class for the foreign stuff, either by extending the classes (if possible), or by wrapping it; this works best if the foreign class implements an interface.
 
+\keeplisting{9}
 Extending the foreign class:
 \begin{lstlisting}
 public final class FacadeExtended extends ForeignClass
@@ -260,6 +261,7 @@ public final class FacadeExtended extends ForeignClass
 //  class FacadeExtended
 \end{lstlisting}
 
+\keeplisting{10}
 Wrapping the foreign class:
 \begin{lstlisting}
 public final class FacadeWrapped implements ForeignInterface
@@ -279,7 +281,8 @@ public final class FacadeWrapped implements ForeignInterface
 }
 //  class FacadeWrapped
 \end{lstlisting}
-Without the interface, the \lstinline|FacadeWrapped| instances cannot be used instead of the original \lstinline|ForeignClass| instances.
+
+If there is no interface that can be implemented, and if you cannot extend the class itself, the \lstinline|FacadeWrapped| instances cannot be used instead of the original \lstinline|ForeignClass| instances.
 
 You can also decide that, instead of performing preemptive checks on the arguments, your code will catch the exceptions thrown by the foreign code, and wrap them into \lstinline|IllegalArgumentException|\index{java.lang!IllegalArgumentException}s. But as we discussed already in chapter \tqfullvref{sec:ExceptionCosts}, exceptions are not for free and should be avoided when possible. In addition, if the foreign code does not really distinguish different error conditions through different exception types, the exception handling may get quite complex.
 
@@ -434,7 +437,7 @@ for( final V v : set ) { … }
 \end{minipage} \\ 
 \end{tabular} 
 
-Generics are part of the Java programming language since 2004, so that raw collections should, by now, effectively be extinct. Nevertheless, there are some (older) libraries still using them.
+We already mentioned generics\index{parameterized type} previously, in different contexts. They are part of the \Java programming language since 2004, so that raw collections should, by now, effectively be extinct. Nevertheless, there are some (older) libraries still using them.
 
 \keeplisting{4}
 If you have to work with a raw collection, you should validate the type of the values that you get back from these collections before you cast them, at least with an \lstinline|assert|:
@@ -445,22 +448,35 @@ processString( (String) o );
 \end{lstlisting}
 
 \keeplisting{9}
-A permanent validation may look like this:
+A persistent validation may look like this:
 \begin{lstlisting}
-Object o;
-if( (o = list.get( 0 )) instanceof String s )
+Object o = list.get( 0 );
+if( o instanceof String s )
 {
     processString( s );
 }
 else
 {
-    throw new Exception( """
+    throw new IllegalArgumentException( """
 ````````We expected a String, but got something else: %s\
 ````````""".formatted( nonNull( o ) ? o.getClass().getName() : "null" );
 }
 \end{lstlisting}
 
-Chapter \tqvref{sec:GenericTypes} discusses generic types in more detail.
+\keeplisting{9}
+If you don't need or don't want the reference to the original object instance in the exception message, you can write instead:
+\begin{lstlisting}
+if( list.get( 0 ) instanceof String s )
+{
+    processString( s );
+}
+else
+{
+    throw new IllegalArgumentException( "We expected a String, but got something else" );
+}
+\end{lstlisting}
+
+Chapter \tqvref{sec:GenericTypes} discusses generic types\index{parameterized type} in more detail.
 
 %==============================================================================
 % End of file!!

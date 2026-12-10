@@ -4,11 +4,51 @@ This chapter brings together a number of minor measures for avoiding troublesome
 \subsection{Utilise the Java Type System}
 \Java is a strongly typed language, and its type system is very useful for avoidin runtime errors; we have already discussed this in chapter \tqfullvref{sec:SwapToCompilerErrors}, with a focus on generating compile time errors, and it is adressed again in chapters \tqfullvref{sec:ValueTypes} and \tqfullvref{sec:GenericTypes}.
 
-In \Java, all classes have \lstinline|java.lang.Object|\index{java.lang!Object} as a superclass — a fact that was historically (prior to Java~5) leveraged for purposes such as defining the classes in the collections framework.
+All classes in \Java have \lstinline|java.lang.Object|\index{java.lang!Object} as their superclass, at the root of their class hierarchy — a fact that was historically (prior to Java~5) leveraged for purposes such as defining the classes in the collections framework.
 
 To take full advantage of Java’s type system, it is necessary to define methods for specific types. Polymorphism allows for the definition of the same method (or, more precisely, the same method name) for different types — a practice known as method overloading. This enables the compiler or the JVM to select the appropriate variant, rather than writing a method that operates on \lstinline|java.lang.Object|\index{java.lang!Object} and then executing different code internally based on the actual runtime type.
 
 Furthermore, a method should not have \lstinline|java.lang.Object|\index{java.lang!Object} as its return type, as this would force the caller to cast the result to the actual, intended type.
+
+Following both pieces of advice would lead to a jumble of methods – one for each appropriate type, with each method returning a different type.
+
+Again, generics\index{parameterized type} are the answer to this problem.
+
+\subsection{Avoid Reflection}
+Reflection\index{reflection} in \Java can be of course a useful tool, but it is also what we call a \bdq{chainsaw tool}: very powerful, but one wrong move and you have cut off your leg. So use reflection\index{reflection} with caution.
+
+But why is reflection\index{reflection} so \textit{dangerous}?
+
+First, reflection\index{reflection} can give you access to areas that are not meant to be accessed by you. This may have unexpected side-effects or trigger the whole application to be instable. The JPMS\index{Java Platform Module System} restricts this access quite efficiently in most cases, but you can still use reflection\index{reflection} to access your own stuff.
+
+\keeplisting{7}
+Next, all validations are only done during runtime:
+\begin{lstlisting}
+try
+{
+    final var targetClass = Class.forName( "com.jcc.Accessor" );
+    final var method = targetClass.getDeclaredMethod( "writeRecord", Connection.class, String.class, SQLXML.class );
+    method.setAccessible( true );
+    final var result = method.invoke( "A Text", getConnection(), Instant.now(), new File( "." ) );
+}
+catch( final ClassNotFoundException | NoSuchMethodException | IllegalAccessException |  InvocationTargetException e )
+{
+    throw new RuntimeException( e );
+}
+\end{lstlisting}
+Most probably, this code snippet will compile without problem – given that there is a method \lstinline|getConnection()| in scope that does return something.
+
+But the execution can fail because of various reasons:
+\begin{itemize}
+	\item{There is no class with the fully qualified class name \lstinline|com.jcc.Accessor| on the \texttt{CLASSPATH}.}
+	\item{The class exists, but it does not have a method with the signature\index{signature} \lstinline|writeRecord( Connection, String, SQLXML )|.}
+	\item{Even the method exists, the execution of line~6 will fail for sure:
+	\begin{itemize}
+		\item{First, we cannot invoke \lstinline|writeRecord()| on the instance of \lstinline|java.lang.String|\index{java.lang!String}, represented by the literal \lstinline|"A Text"|, because the class \lstinline|String|\index{java.lang!String} does not have a method with the respective signature\index{signature}.}
+		\item{Next, the return value of \lstinline|Instant.now()|\index{java.time!Instant!now()} is not an instance of \lstinline|String|\index{java.lang!String}, and \lstinline|java.io.File|\index{java.io!File} is not compatible with \lstinline|java.sql.SQLXML|\index{java.sql!SQLXML},}
+	\end{itemize}}	 
+\end{itemize}
+If you are lucky, all this pops up during testing~…
 
 \chapter*{Roadwork ahead!}
 

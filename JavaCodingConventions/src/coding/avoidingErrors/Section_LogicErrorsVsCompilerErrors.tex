@@ -85,10 +85,10 @@ The first topic can be addressed through a builder, as described in chapter \tqf
 
 \bigskip
 
-\textit{Generics} are another feature that helps to prevent runtime errors by swapping them into compiler errors. It was added to the language such a long time ago that most people have forgotten why it was originally introduced.
+\textit{Generics}\index{parameterized type} are another feature that helps to prevent runtime errors by swapping them into compiler errors. It was added to the language such a long time ago that most people have forgotten why it was originally introduced.\footnote{In fact, most people do not even know that there was a Java without generics\index{parameterized type}.}
 
 \begin{quote}
-``Generics were introduced in Java~5 to ensure type safety and code reusability. They allow defining classes, interfaces, and methods that can operate on various data types without sacrificing type safety.
+``Generics\index{parameterized type} were introduced in Java~5 to ensure type safety and code reusability. They allow defining classes, interfaces, and methods that can operate on various data types without sacrificing type safety.
 
 Key Benefits:
 \begin{itemize}
@@ -129,7 +129,8 @@ final String text = requireNonNull( getText() );
 final Instant date = requireNonNull( getTimestamp() );
 \end{lstlisting}
 
-Without generics, we would have to write it like this:
+\keeplisting{3}
+Without generics\index{parameterized type}, we would have to write it like this:
 \begin{lstlisting}
 public final static Object requireNonNull( final Object value ) { … }
 
@@ -137,7 +138,8 @@ final String text = (String) requireNonNull( getText() );
 final Instant date = (Instant) requireNonNull( getTimestamp() );
 \end{lstlisting}
 
-Or we overwrite the method for each type:
+\keeplisting{2}
+Or we overload the method for each type:
 \begin{lstlisting}
 public final static String requireNonNull( final String value ) { … }
 public final static Instant requireNonNull( final Instant value ) { … }
@@ -145,7 +147,7 @@ public final static Instant requireNonNull( final Instant value ) { … }
 
 Obviously the latter approach is not really feasible, while that one with \lstinline|java.lang.Object|\index{java.lang!Object} as the parameter type is error prone.
 
-The lesson is to use generics instead of \lstinline|Object| whenever you define classes, interfaces, or methods that are intended to work with different data types, without having to specify the exact type in advance.
+The lesson is to use generics\index{parameterized type} instead of \lstinline|Object| whenever you define classes, interfaces, or methods that are intended to work with different data types, without having to specify the exact type in advance.
 
 We discuss this further in chapter \tqfullvref{sec:GenericTypes}.
 

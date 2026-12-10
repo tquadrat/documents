@@ -396,35 +396,35 @@ public final class TaxIDGerman implements CharSequence, Comparable<TaxIDGerman>,
         if(  length != LENGTH )
         {
             throw new IllegalArgumentException( """
-                The given taxID "%s" is too %s: %d\
-                """.formatted( taxID, length > LENGTH ? "long" : "short", LENGTH ) );
+´´´´´´´´´´´´´´´´The given taxID "%s" is too %s: %d\
+´´´´´´´´´´´´´´´´""".formatted( taxID, length > LENGTH ? "long" : "short", LENGTH ) );
         }
         if( !m_TaxIDPattern.matcher( retValue ).matches() )
         {
             throw new IllegalArgumentException( """
-                The given taxID contains invalid characters: %s\
-                """.formatted( taxID ) );
+´´´´´´´´´´´´´´´´The given taxID contains invalid characters: %s\
+´´´´´´´´´´´´´´´´""".formatted( taxID ) );
         }
         final var firstTenDigits = retValue.substring( 0, LENGTH - 1 );
         if( m_TripleDigitPattern.matcher( firstTenDigits ).find() )
         {
             throw new IllegalArgumentException( """
-                In the given taxID the same digit occurred three times consecutively: %s\
-                """.formatted( taxID ) );
+´´´´´´´´´´´´´´´´In the given taxID the same digit occurred three times consecutively: %s\
+´´´´´´´´´´´´´´´´""".formatted( taxID ) );
         }
         if( !checkFrequency( firstTenDigits ) )
         {
             throw new IllegalArgumentException( """
-                In a taxID, exactly one digit must occur two or three times: %s\
-                """.formatted( taxID ) );
+´´´´´´´´´´´´´´´´In a taxID, exactly one digit must occur two or three times: %s\
+´´´´´´´´´´´´´´´´""".formatted( taxID ) );
         }
         final var checkDigit = Character.digit( retValue.charAt( LENGTH - 1 ), 10 );
         final var expectedCheckDigit = calculateCheckDigit( firstTenDigits );
         if( expectedCheckDigit != checkDigit )
         {
             throw new IllegalArgumentException( """
-                Check digit '%2$d' does not match the expected value '%3$d': %1$s\
-                """.formatted( taxID, checkDigit, expectedCheckDigit ) );
+´´´´´´´´´´´´´´´´Check digit '%2$d' does not match the expected value '%3$d': %1$s\
+´´´´´´´´´´´´´´´´""".formatted( taxID, checkDigit, expectedCheckDigit ) );
         }
 
         //---* Done *-----------------------------------------------------

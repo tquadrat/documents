@@ -30,121 +30,57 @@ Consequently, we are focussing to implementation and logical errors for the rema
 
 \subsubsection{Principles}
 \begin{enumerate}[label=P\arabic*.]
-	\item{}
+	\item{Try to swap logical errors into compiler errors.
+	
+	Even in the age of AI, perfectly error-free software is unlikely to exist. However, it is possible to write programs in such a way that errors are detected early—ideally before they reach production.
+
+	A compiler is a very powerful tool for finding or preventing errors, provided the developer does not attempt to outsmart it.
+
+	Casting an object to another type is a sample for this, invoking methods through Reflection\index{reflection} is another.\footnote{Thanks to the creators of Java that you cannot invoke a method through a pointer, as it is non uncommon in C\index{C} and \mbox{C++}\index{C++}~…}}
 
 	\item{Each method or constructor argument needs to be validated.
 
-The arguments must be checked for \lstinline|null|, but also to ensure that they meet any further specifications (e.g. that they are in a given range of values).}
+	The arguments must be checked for \lstinline|null|, but also to ensure that they meet any further specifications (e.g. that they are not empty, not blank, be in a given range of values or have a defined format).}
 
-	\item{Consolidate the validation methods in one place.
+	\item{Consolidate the validation code in one place.
 
-To avoid that you repeat yourself on validating the arguments (refer to the \ngref~ bullet point \ref{lst:ZoP:DRY}) you should consider to provide a utility class\index{class!utility class} as central location for validation methods; using (domain) value types would be an alternative (refer to chapter \tqfullvref{sec:ValueTypes}).}
+	To avoid that you repeat yourself on validating the arguments (refer to the \ngref~ bullet point \ref{lst:ZoP:DRY}) you should consider to provide a utility class\index{class!utility class} as central location for validation methods; using (domain) value types would be an alternative (refer to chapter \tqfullvref{sec:ValueTypes}).}
 
-	\item{Validate any return value.
+	\item{Validate return values.
 
-If \lstinline|null| is a valid return value of an invoked method, check whether the returned value is not \lstinline|null| before further using that value. In particular if the invoked method is not part of the code written by you.}
+	Usually you should trust the specification for a method and that this specification was correctly implemented. But if \lstinline|null| is a \textit{valid} return value of an invoked method, check whether the returned value is not \lstinline|null| before further using that value. In particular if the invoked method is not part of the code written by you.
+	
+	But using \lstinline|assert|\index{assert} to check return values is not a bad idea – see chapter \tqfullvref{sec:Assertions}.}
 
 	\item{Fail fast.
 
-Arguments and return values should be checked as soon as possible, so that illegal values are detected fast – and before damage can be caused.}
+	Arguments and return values should be checked as soon as possible, so that illegal values are detected fast – and before damage can be caused.
+	
+	This also makes testing much more efficient as not that many code pathes need to be executed before a problem surfaces.}
 
 	\item{Avoid \lstinline|null| as a valid return value.
 
-At least methods that are part of a public API (methods that are \lstinline|public| or \lstinline|protected|) should not return \lstinline|null|.}
+	At least methods that are part of a public API (methods that are \lstinline|public| or \lstinline|protected|) should not return \lstinline|null|. Using \lstinline|java.util.Optional|\index{java.util!Optional} is a very alternative to \lstinline|null|.}
+	
+	\item{A \lstinline|NullPointerException| indicates a serious programming bug.
+
+	A thrown \lstinline|NullPointerException|\autocite{ORACLE_DOC_NULLPOINTEREXCEPTION_CLASS} reveals that either a method argument or a return value was not properly checked before it was further used.
+
+	Your code should never throw a \lstinline|NullPointerException|!\footnote{And, of course, your code should also never catch a \lstinline|NullPointerException|. That exception should be treated in the same way as an \lstinline|Error|.} Nevertheless, values can still be \lstinline|null|, for various reasons, and if this is indicating an error condition, this has to be signalled.}
+
+	\item{Utilise the capabilities of your development tools to detect bugs as soon as possible.
+
+	Most IDEs can be configured to issue warnings when codes looks fishy. Next, the \texttt{javac}\index{javac} emits several warnings already in its standard configuration, build tools like Maven\index{Apache Maven} \autocite{APACHE_MAVEN} or Gradle\index{Gradle} \autocite{GRADLE} can add to them.}
+	
+	\item{Use specific datatypes whenever possible!
+	
+	Giving the contents of simple types like \lstinline|String|\index{java.lang!String} or \lstinline|int| a special meaning is a possible source of runtime errors with the potential to remain undetected for a long time.
+	 
+	If no specific datatype is available, create one; this is what chapter  \tqfullvref{sec:ValueTypes} is about.
+
+	For the same reason you should always consider to use an \lstinline|enum|\index{enum} instead of defining magic numbers\index{magic number}.}
 \end{enumerate}
 
 %==============================================================================
 % End of file!!
 %==============================================================================
-
-\chapter*{Roadwork ahead!}
-
-
-\subsubsection{Principles}
-\begin{enumerate}[label=P\arabic*.]
-\item{A \lstinline|NullPointerException| indicates a serious programming bug.
-
-A thrown \lstinline|NullPointerException|\autocite{ORACLE_DOC_NULLPOINTEREXCEPTION_CLASS} reveals that either a method argument or a return value was not properly checked before it was further used.
-
-Your code should never throw a \lstinline|NullPointerException|!\footnote{And, of course, your code should also never catch a \lstinline|NullPointerException|. Instead it should be treated in the same way as an \lstinline|Error|.} Nevertheless, values can still be \lstinline|null|, for various reasons, and if this is indicating an error condition, this has to be signalled.}
-
-\item{Each method or constructor argument needs to be validated.
-
-The arguments must be checked for \lstinline|null|, but also to ensure that they meet any further specifications (e.g. that they are in a given range of values).}
-
-\item{Consolidate the validation methods in one place.
-
-To avoid that you repeat yourself on validating the arguments (refer to the \ngref~ bullet point \ref{lst:ZoP:DRY}) you should consider to provide a utility class\index{class!utility class} as central location for validation methods; using (domain) value types would be an alternative (refer to chapter \tqfullvref{sec:ValueTypes}).}
-
-\item{Validate any return value.
-
-If \lstinline|null| is a valid return value of an invoked method, check whether the returned value is not \lstinline|null| before further using that value. In particular if the invoked method is not part of the code written by you.}
-
-\item{Fail fast.
-
-Arguments and return values should be checked as soon as possible, so that illegal values are detected fast – and before damage can be caused.}
-
-\item{Avoid \lstinline|null| as a valid return value.
-
-At least methods that are part of a public API (methods that are \lstinline|public| or \lstinline|protected|) should not return \lstinline|null|.}
-\end{enumerate}
-
-Consequently, you need to check the arguments for each and every method and constructor. 
-In case an argument value is invalid, your should throw an \lstinline|java.lang.IllegalArgumentException|\autocite{ORACLE_DOC_ILLEGALARGUMENTEXCEPTION_CLASS} or another exception derived from that; chapter \tqvref{sec:ValidationExceptions} provides some sample implementations for exceptions that can be used to signal an invalid argument.
-
-Beside the arguments to a method or constructor, you also have to check the values that are returned by a method call, at least that they are not \lstinline|null|. But don't be paranoid: if the specification of the called method clearly declares that the method will not return \lstinline|null|, you should trust it\footnote{Although you can still add an \lstinline|assert| statement to ensure that – see chapter \tqfullvref{sec:Assertions}.}.
-
-
-
-
-\subsubsection{Principles}
-\begin{enumerate}[label=P\arabic*.]
-\item{Utilise the capabilities of your development tools to detect bugs as soon as possible.
-
-Java is a strongly typed language, and this makes the compiler a powerful tool in the regard, given that you design your code in a manner that it can detect errors.}
-
-\item{Take warnings serious!
-
-The \verb#javac# in its standard configuration emits already several warnings, build tools like Maven\autocite{APACHE_MAVEN}\index{Apache Maven}\index{Maven|see{Apache Maven}} or Gradle\autocite{GRADLE}\index{Gradle} can add to them, and finally you can configure additional warnings in your favourite IDE.}
-
-\item{Avoid to outsmart the compiler!
-
-Casting an object to another type is a sample for this, invoking methods through Reflection\index{reflection} is another.\footnote{Thanks to the creators of Java that you cannot invoke a method through a pointer, as it is non uncommon in C and C++~…}}
-\end{enumerate}
-
-
-Also defining and using value types and domain value types instead of simple types can prevent logic errors from remaining undetected: providing an article number to a method that expects a customer id will not work, when you defined the domain value types \lstinline|ArticleId| and \lstinline|CustomerId| and declared the respective method to take an argument of type \lstinline|CustomerId| instead of a simple \lstinline|String| or \lstinline|int|. Refer to the chapter \tqfullvref{sec:ValueTypes} for more details about this topic.
-
-For the same reason you should always consider to use enums instead of defining magic numbers\index{magic number}.
-
-
-
-\keeplisting{10}
-Another example from this category is this one:
-\index{java.lang!String}\index{java.nio.charset!UnsupportedEncodingException}
-\begin{lstlisting}
-final String s;
-try
-{
-    s = new String( byteArray, "UTF-8" );
-}
-catch( final UnsupportedEncodingException e )
-{
-    throw new ImpossibleExceptionError( "UTF-8 must exist!", e );
-}
-\end{lstlisting}
-
-The documentation for \lstinline|java.nio.charset.Charset|\index{java.nio.charset!Charset} contains a list of standard charsets \autocite{ORACLE_DOC_CHARSET:StandardCharsets} that must be supported by each JDK/JVM implementation. According to that list, the UTF-8\index{UTF-8} \autocite{WIKIPEDIA:UTF8} encoding is mandatory and will be availabe always, and consequently, the code sequence above will \textit{never} throw an \lstinline|UnsupportedEncodingException|. 
-
-Nevertheless, exceptions\index{exception} should never be swallowed. Instead we throw an error in the \lstinline|catch|\index{throw!catch} block, indicating the error condition. In the improbable case that UTF-8\index{UTF-8} is no longer supported by an upcoming \Java runtime environment, the problem will surface, and the program will not die silently without any hint about the reason. It also protects you from malicious changes to the name of the character encoding: a none existing \lstinline|Charset|\index{java.nio.charset!Charset} will cause noise.
-
-Of course, here the issue could be addressed differently, by using an instance of \lstinline|java.nio.charset.Charset|\index{java.nio.charset!Charset} \autocite{ORACLE_DOC_CHARSET_CLASS} as the argument to the \lstinline|String|\index{java.lang!String} constructor, instead of the \textit{name} of the character encoding. For this case, the constructor does not declare an \lstinline|UnsupportedEncodingException|\index{java.nio.charset!UnsupportedEncodingException}.
- 
-\keeplisting{1}
-That would look like this:
-\index{java.lang!String}\index{java.nio.charset!StandardCharsets}
-\begin{lstlisting}
-final String s = new String( byteArray, StandardCharsets.UTF_8 );
-\end{lstlisting}
-
-Now already the compiler will complain when UTF-8\index{UTF-8} is no longer supported or the name was changed.\footnote{See also chapter \tqfullvref{sec:ErrorPrevention}.}

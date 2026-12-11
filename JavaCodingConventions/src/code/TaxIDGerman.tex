@@ -1,13 +1,18 @@
 \section{TaxIDGerman}\label{code:TaxIDGerman}
 
-The real life implementations for the methods below can be found at \autocite{TQUADRAT_ORG_FOUNDATION_TAXIDGERMAN}.
+The class \lstinline|TaxIDGerman| implements the German \bdq{Steueridentifikationsnummer} or \bdq{Steuer-ID}; it should not be mixed up with the \bdq{Steuernummer}.
+
+Although the tax ID serves to uniquely identify a taxpayer, it contains no components that would allow for any conclusions to be drawn about the individual (such as their date of birth or place of residence).
+
+The class contains all the code that is required to validate a tax id when generating a new instance, but is provides that logic also for an independent validation.
+ 
+The real life implementations of this class can be found at \autocite{TQUADRAT_ORG_FOUNDATION_TAXIDGERMAN}.
 
 %------------------------------------------------------------------------------
 
 \paragraph{The Code}\
 
 \lstinputlisting[caption={TaxIDGerman.java}]{coding/valueTypes/TaxIDGerman.java}
-
 
 %==============================================================================
 % End of file!!

@@ -1,22 +1,54 @@
-\chapter{Value Types}\label{sec:ValueTypes}
+\chapter{Semantic Types}\label{sec:SemanticTypes}
+A \bdq{semantic type}\index{semantic type} is basically a small, immutable type that encapsulates a value (like a tax ID, an email address or a name, but also a date, length, weight or period of time), validates itself upon construction, and replaces a standard type like \lstinline|String|\index{java.lang!String}, \lstinline|int| or \lstinline|boolean|. Types like these are sometimes also referenced as \bdq{\textit{domain primitives}}\index{domain primitive}.
+
+Previous version of this book used the term \bdq{value type}\index{value type|see {value object}} instead of \bdq{semantic type}\index{semantic type}, and Eric Evans\index{Evans, Eric} used the term \bdq{value object}\index{value object} for the same concept in his book about Domain-Driven Design\index{domain-driven design} \autocite{Evans:DomainDrivenDesign}, while these terms are used in C\#\index{C\#} for a technical feature; this same feature is about to be introduced into Java through the Project Valhalla\index{project Valhalla} \autocite{ProjectValhalla,JEP401,Woltmann:ProjectValhalla,Kopylenko:ProjectValhalla}. The relation between a \bdq{semantic type}\index{semantic type} as defined here and a Project Valhalla's\index{project Valhalla} \bdq{value object}\index{value object} is basically that a semantic type\index{semantic type} can be implemented as a value object\index{value object}, but that a value object\index{value object} is not necessarily also a semantic type\index{semantic type}.
+
+If the semantic type\index{semantic type} represents domain-specific values, we also talk about \bdq{\hyperref[sec:DomainDataTypes]{domain data types}}\index{domain data type} (page \pageref{sec:DomainDataTypes}). In case of length or weight, these are \bdq{\hyperref[sec:DimensionedValues]{dimensioned values}}\index{dimensioned value} (page \pageref{sec:DimensionedValues}).
+
+We can also replace so called \bdq{\hyperref[sec:MagicNumbers]{magic numbers}}\index{magic number} with semantic types\index{semantic type} (page \pageref{sec:MagicNumbers}), and under some circumstances, a semantic type\index{semantic type} – in this case, an \lstinline|enum| – can be used instead of \lstinline|boolean| flags (page \pageref{sec:EnumAsFlags}).
+
+Semantic types\index{semantic type} are not really anything new. In fact, the Java runtime library already contains a large number of interfaces\index{interface} and classes\index{class} that we encounter on a daily basis, and which could also be classified as \bdq{semantic types}\index{semantic type}. Some of these classes\index{class} and interfaces\index{interface} have methods\index{method} that make their instances more than just data, while others are not much more that wrappers around a primitive.
+
+Some examples are:
+\begin{itemize}
+    \item{\lstinline|jakarta.mail.internet.InternetAddress|\index{jakarta.mail.internet!InternetAddress} \autocite{} (an email address according to RFC~822 \autocite{Crocker:RFC822:C6})}
+	\item{\lstinline|java.io.File|\index{java.io!File} \autocite{ORACLE_DOC_FILE_CLASS} and \lstinline|java.nio.file.Path|\index{java.nio.file!Path} \autocite{ORACLE_DOC_PATH_INTERFACE}}
+	
+	\item{\lstinline|java.net.InetAddress|\index{java.net!InetAddress} \autocite{ORACLE_DOC_INETADDRESS_CLASS}, \lstinline|java.net.Inet4Address|\index{java.net!Ine4tAddress} \autocite{ORACLE_DOC_INET4ADDRESS_CLASS} and \lstinline|java.net.Inet6Address|\index{java.net!Inet6Address} \autocite{ORACLE_DOC_INET6ADDRESS_CLASS} (an IP address)}
+
+	\item{\lstinline|java.net.URI|\index{java.net!URI} \autocite{ORACLE_DOC_URI_CLASS} and \lstinline|java.net.URL|\index{java.net!URL} \autocite{ORACLE_DOC_URL_CLASS}}
+
+	\item{The classes from the package \lstinline|java.time|\index{java.time} \autocite{ORACLE_DOC_TIME_PACKAGE}:
+		\begin{itemize}
+			\item{\lstinline|java.time.Duration|\index{java.time!Duration} \autocite{ORACLE_DOC_DURATION_CLASS}}
+			\item{\lstinline|java.time.Instant|\index{java.time!Instant} \autocite{ORACLE_DOC_INSTANT_CLASS}}
+			\item{\lstinline|java.time.LocalDate|\index{java.time!LocalDate} \autocite{ORACLE_DOC_LOCALDATE_CLASS}, \lstinline|java.time.LocalTime|\index{java.time!LocalTime} \autocite{ORACLE_DOC_LOCALTIME_CLASS}, and\\ \lstinline|java.time.LocalDateTime|\index{java.time!LocalDateTime} \autocite{ORACLE_DOC_LOCALDATETIME_CLASS}}
+			\item{\lstinline|java.time.OffsetTime|\index{java.time!OffsetTime} \autocite{ORACLE_DOC_OFFSETTIME_CLASS}, and \lstinline|java.time.OffsetDateTime|\index{java.time!OffsetDateTime} \autocite{ORACLE_DOC_OFFSETDATETIME_CLASS}}
+			\item{\lstinline|java.time.MonthDay|\index{java.time!MonthDay} \autocite{ORACLE_DOC_MONTHDAY_CLASS}}
+			\item{\lstinline|java.time.Period|\index{java.time!Period} \autocite{ORACLE_DOC_PERIOD_CLASS}}
+			\item{\lstinline|java.time.Year|\index{java.time!Year} \autocite{ORACLE_DOC_YEAR_CLASS} and \lstinline|java.time.YearMonth|\index{java.time!YearMonth} \autocite{ORACLE_DOC_YEARMONTH_CLASS}}
+			\item{\lstinline|java.time.ZonedDateTime|\index{java.time!ZonedDateTime} \autocite{ORACLE_DOC_ZONEDDATETIME_CLASS}}
+			\item{\lstinline|java.time.ZoneId|\index{java.time!ZoneId} \autocite{ORACLE_DOC_ZONEID_CLASS} and \lstinline|java.time.ZoneOffset|\index{java.time!ZoneOffset} \autocite{ORACLE_DOC_ZONEOFFSET_CLASS}}
+		\end{itemize}}
+	\item{\lstinline|java.util.Currency|\index{java.util!Currency} \autocite{ORACLE_DOC_CURRENCY_CLASS}}
+	\item{\lstinline|java.util.UUID|\index{java.util!UUID} \autocite{ORACLE_DOC_UUID_CLASS}}
+\end{itemize}
 
 \chapter*{Road Work ahead!}
 
 %------------------------------------------------------------------------------
 
-\section{Business Data Types}
+\input{coding/semanticTypes/Section_DomainDataTypes}
+
+%------------------------------------------------------------------------------
+
+\section{Dimensioned Values}\label{sec:DimensionedValues}
 
 \chapter*{Road Work ahead!}
 
 %------------------------------------------------------------------------------
 
-\section{Dimensioned Values}
-
-\chapter*{Road Work ahead!}
-
-%------------------------------------------------------------------------------
-
-\section{Magic Numbers}
+\section{Magic Numbers}\label{sec:MagicNumbers}
 
 \chapter*{Road Work ahead!}
 
@@ -24,7 +56,7 @@
 
 \chapter*{Road Work ahead!}
 
-Using specific data types instead of generic ones, like \lstinline|java.lang.String|\index{java.lang!String}, whenever appropriate. \Java is a strongly type language, and this makes the compiler a powerful tool in regards of pre-emptive error detection – if you give it the chance. This is discussed in more details in chapter \tqfullvref{sec:ValueTypes}. 
+Using specific data types instead of generic ones, like \lstinline|java.lang.String|\index{java.lang!String}, whenever appropriate. \Java is a strongly type language, and this makes the compiler a powerful tool in regards of pre-emptive error detection – if you give it the chance. This is discussed in more details in chapter \tqfullvref{sec:SemanticTypes}. 
 
 
 
@@ -32,17 +64,17 @@ Using specific data types instead of generic ones, like \lstinline|java.lang.Str
 
 
 
-Basically, we distinguish two types of ‘Value Types’: first there are the ‘Domain Value Types’, and then we have ‘Dimensioned Values’.
+Basically, we distinguish two types of ‘Semantic Types’: first there are the ‘Business Data Types’ or 'Domain Objects', and then we have ‘Dimensioned Values’.
 
 \subsubsection{Principles}
 \begin{enumerate}[label=P\arabic*.]
-\item{Value types are immutable\index{immutable type}.
+\item{Semantic types are immutable\index{immutable type}.
 
-Once created, a value type instance cannot be modified, like a number.}
+Once created, a semantic type instance cannot be modified, like a number.}
 
-\item{A value type instance has to be validated on creation.
+\item{A semantic type instance has to be validated on creation.
 
-Once instantiated, the value type instance remains valid.}
+Once instantiated, the semantic type instance remains valid.}
 \end{enumerate}
 
 Assume the following specification: “A person is identified by an alpha-numeric id with seven places; the first place has to be a letter, all other places can be letters and digits; only capital letters are allowed, but not ‘I’, ‘J’, ‘O’ and ‘Q’."
@@ -65,13 +97,13 @@ public Person( final String id, final String lastName, final String firstName, f
 }   //  Person()
 \end{lstlisting}
 
-When you call that constructor, there are a lot of strings on the arguments list, and when you miss a name, suddenly the new person got the person id of a contact as its first name. This problem was already discussed in the chapters \tqfullvref{sec:SwapToCompilerErrors}, \tqfullref{sec:MultipleSameTypeArgs} and \tqfullvref{sec:GenericParameterTypes}, and using value types were suggested as a solution.
+When you call that constructor, there are a lot of strings on the arguments list, and when you miss a name, suddenly the new person got the person id of a contact as its first name. This problem was already discussed in the chapters \tqfullvref{sec:SwapToCompilerErrors}, \tqfullref{sec:MultipleSameTypeArgs} and \tqfullvref{sec:GenericParameterTypes}, and using semantic types were suggested as a solution.
 
 Another issue is that you have to validate the provided person ids before storing them. Most probably this happened already elsewhere, perhaps already several times, but the constructor is public and you have to do it here again. Of course you can provide (and you should do!) the validation method through a utility class\index{class!utility class}, but it still costs time and CPU cycles.
 
-Using a value type – in this case, a ‘domain value type’ as it is defined for a specific problem domain – could solve this:
+Using a semantic type – in this case, a ‘domain data type’ as it is defined for a specific problem domain – could solve this:
 \index{java.lang!Comparable}\index{java.lang!Comparable!compareTo()}\index{java.lang!String!compareTo()}\index{org.tquadrat.foundation.lang!Objects!requireValidArgument}\index{java.lang!Object!toString()}\index{java.lang!Object!clone()}\index{java.lang!CloneNotSupportedException}\index{org.tquadrat.foundation.exception!UnexpectedExceptionError}\index{java.lang!Object!toString()}
-\begin{lstlisting}[numbers=left,caption={Value Type ‘PersonId’}]
+\begin{lstlisting}[numbers=left,caption={Semantic Type ‘PersonId’}]
 public record PersonId( String id ) implements Cloneable, Comparable<PersonId>
 {
         /*--------------*\
@@ -132,9 +164,9 @@ public Person( final PersonId id, final String lastName, final String firstName,
 }   //  Person()
 \end{lstlisting}
 
-Most domain value types follow the same a pattern as \lstinline|PersonId| here: they are  not much more than a wrapper around a simple value; is not always a \lstinline|String|, you can also wrap a \lstinline|UUID|\autocite{ORACLE_DOC_UUID_CLASS}\index{java.util!UUID} or a numerical value.
+Most domain data types follow the same a pattern as \lstinline|PersonId| here: they are  not much more than a wrapper around a simple value; is not always a \lstinline|String|, you can also wrap a \lstinline|UUID|\autocite{ORACLE_DOC_UUID_CLASS}\index{java.util!UUID} or a numerical value.
 
-A ‘dimensioned value’ is similar to a domain value type, but the purpose is slightly different. Consider the following class:
+A ‘dimensioned value’ is similar to a domain data type, but the purpose is slightly different. Consider the following class:
 \index{org.tquadrat.foundation.lang!Objects!requireValidDoubleArgument()}\index{java.util!Arrays!sort()}
 \begin{lstlisting}
 public final class CardboardBox
@@ -299,7 +331,7 @@ Another advantage is that you have to change your code only at one single locati
 
 %------------------------------------------------------------------------------
 
-\input{coding/valueTypes/Section_EnumAsFlags}
+\input{coding/semanticTypes/Section_EnumAsFlags}
 
 %==============================================================================
 % End of file!!

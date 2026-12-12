@@ -58,9 +58,9 @@ Method\index{method} and constructor\index{constructor} signatures\index{signatu
 \begin{lstlisting}
 public final Contract createContract( final String firstName, final String lastName, final String socialSecurityNumber, final String bankAccountNumber, final String streetAddress, final String city, final String taxId, final String oldContractId ) { … }
 \end{lstlisting}\pslabel{ref:MonsterSignature}
-Here it is quite easy to screw up the sequence of parameters and to call \lstinline|createContract()| with the social security number instead of the bank account number and vice versa. Hopefully, this will surface already during testing. How to make this a problem that can be detected already by the compiler is described in chapter \tqfullvref{sec:ValueTypes}.
+Here it is quite easy to screw up the sequence of parameters and to call \lstinline|createContract()| with the social security number instead of the bank account number and vice versa. Hopefully, this will surface already during testing. How to make this a problem that can be detected already by the compiler is described in chapter \tqfullvref{sec:SemanticTypes}.
 
-\bdq{Magic Numbers}\index{magic number} are falling into the same category and are also covered by \hyperref[sec:ValueTypes]{that chapter}.
+\bdq{Magic Numbers}\index{magic number} are falling into the same category and are also covered by \hyperref[sec:SemanticTypes]{that chapter}.
 
 Signatures\index{signature} with long lists of boolean parameters are discussed in chapter \tqfullvref{sec:EnumAsFlags}.
 
@@ -81,7 +81,7 @@ public final class Box
 \end{lstlisting}
 This is problematic in two ways: first, it is easy to mix up width, length and height; second, nothing is said about the dimensions: are the values meter, feet or parsecs?
 
-The first topic can be addressed through a builder, as described in chapter \tqfullvref{sec:ConstructorsBuildersFactories}, the second is also discussed in chapter \tqfullvref{sec:ValueTypes}.
+The first topic can be addressed through a builder, as described in chapter \tqfullvref{sec:ConstructorsBuildersFactories}, the second is also discussed in chapter \tqfullvref{sec:SemanticTypes}.
 
 \bigskip
 

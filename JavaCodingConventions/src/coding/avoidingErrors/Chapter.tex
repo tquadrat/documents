@@ -44,7 +44,7 @@ Consequently, we are focussing to implementation and logical errors for the rema
 
 	\item{Consolidate the validation code in one place.
 
-	To avoid that you repeat yourself on validating the arguments (refer to the \ngref~ bullet point \ref{lst:ZoP:DRY}) you should consider to provide a utility class\index{class!utility class} as central location for validation methods; using (domain) value types would be an alternative (refer to chapter \tqfullvref{sec:ValueTypes}).}
+	To avoid that you repeat yourself on validating the arguments (refer to the \ngref~ bullet point \ref{lst:ZoP:DRY}) you should consider to provide a utility class\index{class!utility class} as central location for validation methods; using semantic types or domain data types would be an alternative (refer to chapter \tqfullvref{sec:SemanticTypes}).}
 
 	\item{Validate return values.
 
@@ -76,7 +76,7 @@ Consequently, we are focussing to implementation and logical errors for the rema
 	
 	Giving the contents of simple types like \lstinline|String|\index{java.lang!String} or \lstinline|int| a special meaning is a possible source of runtime errors with the potential to remain undetected for a long time.
 	 
-	If no specific datatype is available, create one; this is what chapter  \tqfullvref{sec:ValueTypes} is about.
+	If no specific datatype is available, create one; this is what chapter \tqfullvref{sec:SemanticTypes} is about.
 
 	For the same reason you should always consider to use an \lstinline|enum|\index{enum} instead of defining magic numbers\index{magic number}.}
 \end{enumerate}

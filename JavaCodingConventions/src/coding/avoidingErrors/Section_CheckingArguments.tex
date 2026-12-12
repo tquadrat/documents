@@ -93,7 +93,7 @@ public final Contract createContract( final String firstName, final String lastN
 
 Since the social security number, bank account number/IBAN, tax ID, and contract ID will likely need to be validated for other methods as well, the next refinement would be to create dedicated validation methods for these data types. However, this does not prevent \lstinline|createContract()| from being called with a tax ID when a contract ID was actually expected. While this will most likely trigger an error at runtime — it will only do so at that stage (or, with a bit of luck, perhaps during testing).
 
-So the next refinement should be the introduction of \bdq{value types} as described in chapter \tqfullvref{sec:ValueTypes}.
+So the next refinement should be the introduction of \bdq{semantic types} as described in chapter \tqfullvref{sec:SemanticTypes}.
 
 That would change the code for \lstinline|createContract()| like this:
 \begin{lstlisting}

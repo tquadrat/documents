@@ -2244,7 +2244,7 @@ Another alternative is described in chapter \tqref{sec:GenericParameterTypes}.
 %------------------------------------------------------------------------------
 
 \subsection{Generic Parameter Types}\label{sec:GenericParameterTypes}
-The topic of this chapter is closely related to that of chapter \tqfullref{sec:MultipleSameTypeArgs}, and it touches also the topic of parameter validation that is discussed in chapter \tqvref{sec:CheckingMethodParametersAndReturnValues} as well as chapter \tqfullvref{sec:ValueTypes}.
+The topic of this chapter is closely related to that of chapter \tqfullref{sec:MultipleSameTypeArgs}, and it touches also the topic of parameter validation that is discussed in chapter \tqvref{sec:CheckingMethodParametersAndReturnValues} as well as chapter \tqfullvref{sec:SemanticTypes}.
 
 ‘Generic parameter type’ means here a type whose values can have multiple meanings: an \lstinline|int| could be a \verb#x# coordinate of a point in a graphic, a color component, the price for something or a day in a month. In the same way, a \lstinline|String| could be text message, an email address or a customer id.
 
@@ -2323,7 +2323,7 @@ final var customerId = "C-1234";
 final var articleNumber = "BigBook_4711";
 final var order = createOrder( articleNumber, customerId );
 \end{lstlisting}
-You can avoid this easily by defining the domain value types \lstinline|CustomerId| and \lstinline|ArticleNumber| and using them for the formal parameters of \lstinline|createOrder()|; then the compiler will already complain.
+You can avoid this easily by defining the domain data types \lstinline|CustomerId| and \lstinline|ArticleNumber| and using them for the formal parameters of \lstinline|createOrder()|; then the compiler will already complain.
 
 A related problem class is this:
 \index{java.lang!Thread!sleep()}\index{java.lang!InterruptedException}
@@ -2340,9 +2340,9 @@ catch( final InterruptedException ignored )
 \end{lstlisting}
 Do you remember? \lstinline|Thread::sleep| takes the waiting time in milliseconds, not in minutes~…
 
-This class of bugs can be addressed by the definition of ‘value types’ or ‘dimensioned values’\footnote{Although this will not necessary help to prevent providing values with the wrong dimension to already existing methods~…}. 
+This class of bugs can be addressed by the definition of ‘semantic types’ or ‘dimensioned values’\footnote{Although this will not necessary help to prevent providing values with the wrong dimension to already existing methods~…}. 
 
-Value types and domain value types are covered in more detail in chapter \tqvref{sec:ValueTypes}.
+Semantic types and domain data types are covered in more detail in chapter \tqvref{sec:SemanticTypes}.
 
 %------------------------------------------------------------------------------
 

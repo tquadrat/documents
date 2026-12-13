@@ -1,5 +1,29 @@
 \section{Domain Data Types}\label{sec:DomainDataTypes}
+Semantic types\index{semantic type} that are specific to a problem domain are called \bdq{Domain Data Types}\index{domain data type}. Obviously not all semantic types\index{semantic type} are domain data types\index{domain data type}.
 
+Examples for domain data types are~…
+\begin{itemize}
+	\item{…~order ids}
+	\item{…~article numbers}
+	\item{…~department names}
+	\item{…~account numbers}
+	\item{…~employee ids}
+	\item{…~contract numbers}
+	\item{…~claim numbers}
+	\item{…~policy numbers}
+	\item{…~transaction references}
+\end{itemize}
+
+These are most probably just wrapping a single \lstinline|String|\index{java.lang!String} or a number.
+
+But you can also wrap a date into a new class to get a domain data type, perhaps to get a type \lstinline|Birthdate| that adds the condition to a regular date that it may not be in the future.
+
+It is also possible to combine multiple components to a domain data type\index{domain data type}; a sample for that is a person name that consists of two or more \lstinline|String|\index{java.lang!String} instances – or of two or more instances of \lstinline|Name|, another custom semantic type\index{semantic type}, shown in chapter \tqvref{code:Name}. Or you combine a \lstinline|Name| and a numeric value with a type \lstinline|City| to a new semantic type\index{semantic type} \lstinline|StreetAddress|.
+
+All entities that require a validation above not being \lstinline|null|, empty or blank are considered to be a good candidate for a semantic\index{semantic type} or even a domain data type\index{domain data type}.
+
+\subsection{Implementing a Domain Data Type}
+ 
 \chapter*{Road Work ahead!}
 
 %==============================================================================

@@ -9,9 +9,9 @@ We can also replace so called \bdq{\hyperref[sec:MagicNumbers]{magic numbers}}\i
 
 Semantic types\index{semantic type} are not really anything new. In fact, the Java runtime library already contains a large number of interfaces\index{interface} and classes\index{class} that we encounter on a daily basis, and which could also be classified as \bdq{semantic types}\index{semantic type}. Some of these classes\index{class} and interfaces\index{interface} have methods\index{method} that make their instances more than just data, while others are not much more that wrappers around a primitive.
 
-Some examples are:
+The classes below are some examples where replacements of \lstinline|String|\index{java.lang!String} or a numerical value:
 \begin{itemize}
-    \item{\lstinline|jakarta.mail.internet.InternetAddress|\index{jakarta.mail.internet!InternetAddress} \autocite{} (an email address according to RFC~822 \autocite{Crocker:RFC822:C6})}
+    \item{\lstinline|jakarta.mail.internet.InternetAddress|\index{jakarta.mail.internet!InternetAddress} \autocite{JAKARTA_Email:InternetAddress} (an email address according to RFC~822 \autocite{Crocker:RFC822:C6})}
 	\item{\lstinline|java.io.File|\index{java.io!File} \autocite{ORACLE_DOC_FILE_CLASS} and \lstinline|java.nio.file.Path|\index{java.nio.file!Path} \autocite{ORACLE_DOC_PATH_INTERFACE}}
 	
 	\item{\lstinline|java.net.InetAddress|\index{java.net!InetAddress} \autocite{ORACLE_DOC_INETADDRESS_CLASS}, \lstinline|java.net.Inet4Address|\index{java.net!Ine4tAddress} \autocite{ORACLE_DOC_INET4ADDRESS_CLASS} and \lstinline|java.net.Inet6Address|\index{java.net!Inet6Address} \autocite{ORACLE_DOC_INET6ADDRESS_CLASS} (an IP address)}
@@ -34,7 +34,11 @@ Some examples are:
 	\item{\lstinline|java.util.UUID|\index{java.util!UUID} \autocite{ORACLE_DOC_UUID_CLASS}}
 \end{itemize}
 
-\chapter*{Road Work ahead!}
+If you miss \lstinline|java.util.Date|\index{java.util!Date} \autocite{ORACLE_DOC_DATE_CLASS} and \lstinline|java.util.Calendar|\index{java.util!Calendar} \autocite{ORACLE_DOC_CALENDAR_CLASS} on that list: the instances of both classes are mutable, and being immutable is one of the key features of a semantic type.
+
+The wrapper classes for the primitives (\lstinline|java.lang.Integer|\index{java.lang!Integer}, \lstinline|java.lang.Double|\index{java.lang!Double},~…) are also excluded because of the missing semantics.
+
+Chapter \tqfullvref{code:SemanticTypes} lists some examples for custom semantic types\index{semantic type}.
 
 %------------------------------------------------------------------------------
 

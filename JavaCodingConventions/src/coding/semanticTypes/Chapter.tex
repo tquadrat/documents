@@ -1,7 +1,11 @@
 \chapter{Semantic Types}\label{sec:SemanticTypes}
-A \bdq{semantic type}\index{semantic type} is basically a small, immutable type that encapsulates a value (like a tax ID, an email address or a name, but also a date, length, weight or period of time), validates itself upon construction, and replaces a standard type like \lstinline|String|\index{java.lang!String}, \lstinline|int| or \lstinline|boolean|. Types like these are sometimes also referenced as \bdq{\textit{domain primitives}}\index{domain primitive}.
+A \bdq{semantic type}\index{semantic type} is basically a small, immutable type\index{immutable type} that encapsulates a value (like a tax ID, an email address or a name, but also a date, length, weight or period of time), validates itself upon construction, and replaces a standard type like \lstinline|String|\index{java.lang!String}, \lstinline|int| or \lstinline|boolean|. Types like these are sometimes also referenced as \bdq{\textit{domain primitives}}\index{domain primitive}.
 
-Previous version of this book used the term \bdq{value type}\index{value type|see {value object}} instead of \bdq{semantic type}\index{semantic type}, and Eric Evans\index{Evans, Eric} used the term \bdq{value object}\index{value object} for the same concept in his book about Domain-Driven Design\index{domain-driven design} \autocite{Evans:DomainDrivenDesign}, while these terms are used in C\#\index{C\#} for a technical feature; this same feature is about to be introduced into Java through the Project Valhalla\index{project Valhalla} \autocite{ProjectValhalla,JEP401,Woltmann:ProjectValhalla,Kopylenko:ProjectValhalla}. The relation between a \bdq{semantic type}\index{semantic type} as defined here and a Project Valhalla's\index{project Valhalla} \bdq{value object}\index{value object} is basically that a semantic type\index{semantic type} can be implemented as a value object\index{value object}, but that a value object\index{value object} is not necessarily also a semantic type\index{semantic type}.
+Previous version of this book used the term \bdq{value type}\index{value type|see {value object}} instead of \bdq{semantic type}\index{semantic type}, and Eric Evans\index{Evans, Eric} used the term \bdq{value object}\index{value object} for the same concept in his book about Domain-Driven Design\index{domain-driven design} \autocite{Evans:DomainDrivenDesign}, while these terms are used in C\#\index{C\#} for a technical feature; this same feature is about to be introduced into Java through the Project Valhalla\index{project Valhalla} \autocite{ProjectValhalla,JEP401,Woltmann:ProjectValhalla,Kopylenko:ProjectValhalla}. 
+
+I decided to switch to the term \bdq{semantic type}\index{semantic type} to avoid confusion and misunderstandings, although the results of Project Valhalla\index{project Valhalla} will not be integrated into the language before Java~28.
+
+The relation between a \bdq{semantic type}\index{semantic type} as defined here and a Project Valhalla's\index{project Valhalla} \bdq{value object}\index{value object} is basically that a semantic type\index{semantic type} can be implemented as a value object\index{value object}, but that a value object\index{value object} is not necessarily also a semantic type\index{semantic type}. 
 
 If the semantic type\index{semantic type} represents domain-specific values, we also talk about \bdq{\hyperref[sec:DomainDataTypes]{domain data types}}\index{domain data type} (page \pageref{sec:DomainDataTypes}). In case of length or weight, these are \bdq{\hyperref[sec:DimensionedValues]{dimensioned values}}\index{dimensioned value} (page \pageref{sec:DimensionedValues}).
 
@@ -34,11 +38,11 @@ The classes below are some examples where replacements of \lstinline|String|\ind
 	\item{\lstinline|java.util.UUID|\index{java.util!UUID} \autocite{ORACLE_DOC_UUID_CLASS}}
 \end{itemize}
 
-If you miss \lstinline|java.util.Date|\index{java.util!Date} \autocite{ORACLE_DOC_DATE_CLASS} and \lstinline|java.util.Calendar|\index{java.util!Calendar} \autocite{ORACLE_DOC_CALENDAR_CLASS} on that list: the instances of both classes are mutable, and being immutable is one of the key features of a semantic type.
+If you miss \lstinline|java.util.Date|\index{java.util!Date} \autocite{ORACLE_DOC_DATE_CLASS} and \lstinline|java.util.Calendar|\index{java.util!Calendar} \autocite{ORACLE_DOC_CALENDAR_CLASS} on that list: the instances of both classes are mutable, and being immutable\index{immutable type} is one of the key features of a semantic type\footnote{In addition, the use of these type is discouraged since the introduction of the \lstinline|java.time|\index{java.time} package with Java~8 in 2014.}.
 
 The wrapper classes for the primitives (\lstinline|java.lang.Integer|\index{java.lang!Integer}, \lstinline|java.lang.Double|\index{java.lang!Double},~…) are also excluded because of the missing semantics.
 
-Chapter \tqfullvref{code:SemanticTypes} lists some examples for custom semantic types\index{semantic type}.
+Chapter \tqfullvref{code:SemanticTypes} lists some examples for custom semantic types\index{semantic type}, like \lstinline|EmailAddress|, \lstinline|IBAN|, \lstinline|Name| or \lstinline|TaxIDGerman| (the German \bdq{Steueridentifikationsnummer}). These examples make it clear that the transition to domain data types is fluid.
 
 %------------------------------------------------------------------------------
 

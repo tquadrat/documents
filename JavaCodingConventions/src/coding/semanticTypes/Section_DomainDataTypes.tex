@@ -32,12 +32,17 @@ All entities that require a validation above not being \lstinline|null|, empty o
 \subsection{Implementing a Domain Data Type}
 The most important requirement for a domain data type\index{domain data type} is that its instances be immutable\index{immutable type}. This can be achieved easiest by implementing it as a \lstinline|record|\index{record}, because a record\index{record} class is immutable per definition. On the other side, records do have some limitations that may require to implement the domain data type as a regular class, as described in chapter \tqfullvref{sec:ImmutableTypes}.
 
-A \lstline|record| implements the methods \lstinline|equals()|\index{java.lang!Record!equals()} and \lstinline|hashCode()|\index{java.lang!Record!hashCode()} appropriately, but usually the method \lstline|toString()|\index{java.lang!Record!toString()} needs to be overridden. 
+A \lstinline|record|\index{record} implements the methods \lstinline|equals()|\index{java.lang!Record!equals()} and \lstinline|hashCode()|\index{java.lang!Record!hashCode()} appropriately, but usually the method \lstinline|toString()|\index{java.lang!Record!toString()} needs to be overridden. 
 
-For a regular class\index{class}
+For a regular class\index{class}, all three methods must be implemented, as described in chapter \tqfullvref{sec:ImplementObjectMethods}.
 
+The method \lstinline\|toString()|\index{java.lang!Object!toString()} \autocite{ORACLE_DOC_OBJECT:toString} should return the textual representation of the data type in the format that is used to persist the data, either to a database, to XML or to JSON. If the respective data type is displayed in another format, it should implement the interface\index{interface} \lstinline|java.util.Formattable|\index{java.util!Formattable} \autocite{ORACLE_DOC_FORMATTABLE_INTERFACE}	that emits the formatted representation. It is also a good idea to introduce a method \lstinline|formatted()| that returns the same.
 
-Refer to chapter \tqfullvref{sec:ImplementObjectMethods} for the details.
+For the class \lstinline|TaxIDGerman| (refer to chapter \tqvref{code:TaxIDGerman}) this can look like this:
+\lstinputlisting[linerange={260-303,377-382}]{coding/semanticTypes/TaxIDGerman.java}
+
+If the respective data type should/can be used as a sort criteria, it makes sense that it implements the interface\index{interface} \lstinline|Comparable<T>|\index{java.lang!Comparable} \autocite{ORACLE_DOC_COMPARABALE_INTERFACE}; that can look like this (again for \lstinline|TaxIDGerman|):
+\lstinputlisting[linerange={210-220}]{coding/semanticTypes/TaxIDGerman.java}
 
 \chapter*{Road Work ahead!}
 

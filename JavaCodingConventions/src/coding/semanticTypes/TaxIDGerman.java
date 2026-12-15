@@ -199,7 +199,7 @@ public final class TaxIDGerman implements CharSequence, Comparable<TaxIDGerman>,
 
         //---* Done *-----------------------------------------------------
         return retValue;
-    }   //  checkDigitFrequency()
+    }   //  checkFrequency()
 
     /**
      *  {@inheritDoc}

@@ -34,9 +34,41 @@ The most important requirement for a domain data type\index{domain data type} is
 
 \bigskip
 
-A \lstinline|record|\index{record} implements the methods \lstinline|equals()|\index{java.lang!Record!equals()} and \lstinline|hashCode()|\index{java.lang!Record!hashCode()} appropriately, but usually the method \lstinline|toString()|\index{java.lang!Record!toString()} needs to be overridden. 
+Whether a domain data type\index{domain data type} is created directly by calling the constructor\index{constructor} or through a factory method\index{method!factory method} does not really matter; the general criteria in favour or against one or the other approach are discussed in chapter \tqfullvref{sec:ConstructorsBuildersFactories}.
 
-For a regular class\index{class}, all three methods must be implemented, as described in chapter \tqfullvref{sec:ImplementObjectMethods}.
+Only when validation requires several complex operations – such as accessing resources like a configuration file or even connecting to an external system – is it advisable to use a factory method\index{method!factory method}.
+
+Another consideration in this context is whether there should be a \bdq{shortcut} for creating an instance of a domain data type using data from a \bdq{trusted source}.
+
+Typically, instances of a domain data\index{domain data type} type are stored – for example, in an XML or JSON file or a database – as strings. Consequently, when these strings are read, they must be converted back into an instance of the corresponding type, a process that inherently requires validating the strings.
+
+However, if this validation is computationally expensive, it could lead to a significant performance penalty when reading large volumes of data. This issue could be addressed as shown in the following example (in this case, in the context of reading from a database)\footnote{Methods that are not required to illustrate the issue are omitted.}:
+\lstinputlisting[linerange={12-38,109-151,173-192,199-215,234-251}]{coding/semanticTypes/PersonID.java}
+
+The constructor\index{constructor} (lines~17 to 23) does not perform any validation and is therefore private, to avoid any abuse\footnote{Chapter \tqfullvref{sec:EncapsulationWithModules} describes how to prevent that the private constructor\index{constructor} is called through reflection\index{reflection}.}.
+
+The \lstinline|fromDatabase()| methods\index{method} in lines~28 to 48 and 50 to 70 create an instance of \lstinline|PersonID| from data they read form the database (more precisely, from a \lstinline|ResultSet|\index{java.sql!ResultSet}) without validation.
+
+The method \lstinline|of()| (lines~92 to 107) is the regular factory method\index{method!factory method} that validates the input data before creating a new instance of \lstinline|PersonID|.
+
+\bigskip
+
+The validation itself should allow to validate the input data without the creation of a temporary instance for the domain data type\index{domain data type}, and without throwing an exception.
+
+On the other side, if the validation can be fail because of different reasons/on different stages, it is a good idea to add an appropriate message to the thrown exceptions.
+
+For the class \lstinline|TaxIDGerman| (refer to chapter \tqvref{code:TaxIDGerman}) this was implementded like this:
+\lstinputlisting[linerange={134-156,175-202,321-340,347-364,383-431}]{coding/semanticTypes/TaxIDGerman.java}
+
+The challenge here is to avoid having two distinct implementations of the same thing.
+ 
+\chapter*{Road Work ahead!}
+
+\bigskip
+
+A \lstinline|record|\index{record} implements the methods\index{method} \lstinline|equals()|\index{java.lang!Record!equals()} and \lstinline|hashCode()|\index{java.lang!Record!hashCode()} appropriately, but usually the method \lstinline|toString()|\index{java.lang!Record!toString()} needs to be overridden. 
+
+For a regular class\index{class}, all three methods\index{method} must be implemented, as described in chapter \tqfullvref{sec:ImplementObjectMethods}.
 
 \bigskip
 
@@ -52,13 +84,7 @@ More about the interface \lstinline|Formattable|\index{java.util!Formattable} is
 If the respective data type is used as a sort criteria in some way, it makes sense that it implements the interface\index{interface} \lstinline|Comparable<T>|\index{java.lang!Comparable} \autocite{ORACLE_DOC_COMPARABLE_INTERFACE}; that can look like this (again for \lstinline|TaxIDGerman|):
 \lstinputlisting[linerange={210-220}]{coding/semanticTypes/TaxIDGerman.java}
 
-For more details on the interface\index{interface} \lstinline|Comparable<T>|\index{java.lang!Comparable}, refer to chapter \tqref{sec:ComparableInterface}.
-
-\bigskip
-
-\chapter*{Road Work ahead!}
- Factory vs. Constructor und Validation
-\tqfullvref{sec:ConstructorsBuildersFactories}
+For more details on the interface\index{interface} \lstinline|Comparable<T>|\index{java.lang!Comparable}, refer to chapter \tqvref{sec:ComparableInterface}.
 
 \bigskip
 

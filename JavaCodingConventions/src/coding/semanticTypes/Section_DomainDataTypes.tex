@@ -55,13 +55,16 @@ The method \lstinline|of()| (lines~92 to 107) is the regular factory method\inde
 
 The validation itself should allow to validate the input data without the creation of a temporary instance for the domain data type\index{domain data type}, and without throwing an exception.
 
-On the other side, if the validation can be fail because of different reasons/on different stages, it is a good idea to add an appropriate message to the thrown exceptions.
+On the other side, if the validation can fail because of different reasons/on different stages, it is a good idea to add an appropriate message to the thrown exceptions.
 
 For the class \lstinline|TaxIDGerman| (refer to chapter \tqvref{code:TaxIDGerman}) this was implementded like this:
 \lstinputlisting[linerange={134-156,175-202,321-340,347-364,383-431}]{coding/semanticTypes/TaxIDGerman.java}
 
 The challenge here is to avoid having two distinct implementations of the same thing.
- 
+
+An alternative implementation was provided for the class \lstinline|KVNR| (refer to chapter \tqvref{code:KVNR}); it looks like this:
+\lstinputlisting[linerange={15-23,62-81,174-188,213-309}]{coding/semanticTypes/KVNR.java} 
+
 \chapter*{Road Work ahead!}
 
 \bigskip

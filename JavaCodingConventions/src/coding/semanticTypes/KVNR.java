@@ -1,33 +1,7 @@
-/*
- * ============================================================================
- * Copyright © 2002-2026 by Thomas Thrien.
- * All Rights Reserved.
- * ============================================================================
- * Licensed to the public under the agreements of the GNU Lesser General Public
- * License, version 3.0 (the "License"). You may obtain a copy of the License at
- *
- *      http://www.gnu.org/licenses/lgpl.html
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
- * WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
- * License for the specific language governing permissions and limitations
- * under the License.
- */
-
-package org.tquadrat.foundation.value;
-
 import static java.lang.Integer.signum;
 import static java.util.FormattableFlags.LEFT_JUSTIFY;
 import static java.util.Locale.ROOT;
 import static java.util.regex.Pattern.compile;
-import static org.apiguardian.api.API.Status.STABLE;
-import static org.tquadrat.foundation.lang.Objects.isNull;
-import static org.tquadrat.foundation.lang.Objects.requireNonNullArgument;
-import static org.tquadrat.foundation.lang.Objects.requireNotBlankArgument;
-import static org.tquadrat.foundation.util.StringUtils.Padding.PADDING_LEFT;
-import static org.tquadrat.foundation.util.StringUtils.Padding.PADDING_RIGHT;
-import static org.tquadrat.foundation.util.StringUtils.pad;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -38,29 +12,17 @@ import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 import java.util.stream.IntStream;
 
-import org.apiguardian.api.API;
-import org.tquadrat.foundation.annotation.ClassVersion;
-
 /**
  *  <p>{@summary An implementation for the German
- *  &quot;Krankenversichertennummer&quot; (KVNR).} Internally, the KVNR has 20
- *  or even 30 places, but the visible part that is printed on the
- *  &quot;Versichertenkarte&quot; that is covered by this class has just ten
- *  places (one uppercase letter and nine digits).</p>
- *
- *  @author Thomas Thrien - thomas.thrien@tquadrat.org
- *  @version $Id: HexUtils.java 747 2020-12-01 12:40:38Z tquadrat $
- *  @since 0.25.17
- *
- *  @UMLGraph.link
+ *  &quot;Krankenversichertennummer&quot; (KVNR).} Internally, the KVNR
+ *  has 20 or even 30 places, but this class covers only the visible part
+ *  that is printed on the &quot;Versichertenkarte&quot; and that has
+ *  just ten places (one uppercase letter and nine digits).</p>
  */
-@SuppressWarnings( {"SerializableDeserializableClassInSecureContext", "NewClassNamingConvention"} )
-@ClassVersion( sourceVersion = "$Id: HexUtils.java 747 2020-12-01 12:40:38Z tquadrat $" )
-@API( status = STABLE, since = "0.25.17" )
 public final class KVNR implements CharSequence, Comparable<KVNR>, Formattable, Serializable
 {
         /*-----------*\
-    ====** Constants **========================================================
+    ====** Constants **===================================================
         \*-----------*/
     /**
      *  <p>{@summary The regular expression that is used to verify the
@@ -69,7 +31,7 @@ public final class KVNR implements CharSequence, Comparable<KVNR>, Formattable, 
     public static final String KVNR_PATTERN = "[A-Z][0-9]{9}";
 
         /*------------*\
-    ====** Attributes **=======================================================
+    ====** Attributes **==================================================
         \*------------*/
     /**
      *  <p>{@summary The value.}</p>
@@ -77,17 +39,8 @@ public final class KVNR implements CharSequence, Comparable<KVNR>, Formattable, 
     private final String m_Value;
 
         /*------------------------*\
-    ====** Static Initialisations **===========================================
+    ====** Static Initialisations **======================================
         \*------------------------*/
-    /**
-     *  <p>{@summary The serial version UID for objects of this class:
-     *  {@value}.}</p>
-     *
-     *  @hidden
-     */
-    @Serial
-    private static final long serialVersionUID = 1L;
-
     /**
      *  <p>{@summary The pattern that is used to verify the
      *  &quot;Krankenversichertennummer&quot;.}</p>
@@ -107,16 +60,16 @@ public final class KVNR implements CharSequence, Comparable<KVNR>, Formattable, 
     }
 
         /*--------------*\
-    ====** Constructors **=====================================================
+    ====** Constructors **================================================
         \*--------------*/
     /**
      *  <p>{@summary {@constructor}}</p>
-     *  <p>The constructor will accept both lowercase and uppercase letters as
-     *  first character, while
+     *  <p>The constructor will accept both lowercase and uppercase
+     *  letters as first character, while
      *  {@link #isValid(String)}
      *  rejects lowercase letters.</p>
-     *  <p>In any case, the KVNR is stored with an uppercase letter a first
-     *  character.</p>
+     *  <p>In any case, the KVNR is stored with an uppercase letter a
+     *  first character.</p>
      */
     public KVNR( final String kvnr )
     {
@@ -124,7 +77,7 @@ public final class KVNR implements CharSequence, Comparable<KVNR>, Formattable, 
     }   //  KVNR()
 
         /*---------*\
-    ====** Methods **==========================================================
+    ====** Methods **=====================================================
         \*---------*/
     /**
      *  {@inheritDoc}
@@ -152,7 +105,7 @@ public final class KVNR implements CharSequence, Comparable<KVNR>, Formattable, 
     {
         final var retValue = signum( m_Value.compareTo( o.m_Value ) );
 
-        //---* Done *----------------------------------------------------------
+        //---* Done *-----------------------------------------------------
         return retValue;
     }   //  compareTo()
 
@@ -168,13 +121,13 @@ public final class KVNR implements CharSequence, Comparable<KVNR>, Formattable, 
             retValue = m_Value.equals( other.m_Value );
         }
 
-        //---* Done *----------------------------------------------------------
+        //---* Done *-----------------------------------------------------
         return retValue;
     }   //  equals()
 
     /**
-     *  <p>{@summary Returns the &quot;Krankenversichertennummer&quot; in a
-     *  &quot;pretty-printed&quot; style.}</p>
+     *  <p>{@summary Returns the &quot;Krankenversichertennummer&quot; in
+     *  a &quot;pretty-printed&quot; style.}</p>
      *
      *  @return The &quot;pretty-printed&quot;
      *      &quot;Krankenversichertennummer&quot;.
@@ -223,14 +176,14 @@ public final class KVNR implements CharSequence, Comparable<KVNR>, Formattable, 
      *
      *  @param  kvnr    The &quot;Krankenversichertennummer&quot; to be
      *      validated.
-     *  @return {@true} if the given &quot;Krankenversichertennummer&quot; is
-     *      valid, otherwise {@false}.
+     *  @return {@true} if the given &quot;Krankenversichertennummer&quot;
+     *      is valid, otherwise {@false}.
      */
     public static final boolean isValid( final String kvnr )
     {
         final boolean retValue = verify( requireNotBlankArgument( kvnr, "kvnr" ) ).isEmpty();
 
-        //---* Done *----------------------------------------------------------
+        //---* Done *-----------------------------------------------------
         return retValue;
     }   //  isValid()
 
@@ -264,15 +217,17 @@ public final class KVNR implements CharSequence, Comparable<KVNR>, Formattable, 
      *
      *  @param  kvnr    The &quot;Krankenversichertennummer&quot; to be
      *      validated.
-     *  @return The given &quot;Krankenversichertennummer&quot; if it is valid.
-     *  @throws IllegalArgumentException    The given person id is invalid.
+     *  @return The given &quot;Krankenversichertennummer&quot; if it is
+     *      valid.
+     *  @throws IllegalArgumentException    The given person id is
+     *      invalid.
      */
     private static final String validate( final String kvnr ) throws IllegalArgumentException
     {
         final var retValue = requireNotBlankArgument( kvnr, "kvnr" ).toUpperCase( ROOT );
         verify( retValue ).ifPresent( msg -> { throw new IllegalArgumentException( msg ); } );
 
-        //---* Done *----------------------------------------------------------
+        //---* Done *------------------------------------------------------
         return retValue;
     }   //  validate()
 
@@ -313,7 +268,7 @@ public final class KVNR implements CharSequence, Comparable<KVNR>, Formattable, 
 
         if( isNull( message ) )
         {
-            //---* Calculate the check digit *---------------------------------
+            //---* Calculate the check digit *----------------------------
             final var digits = "%02d".formatted( firstLetter - 'A' + 1 ).concat( kvnr.substring( 1, 9 ) );
 
             /*
@@ -334,7 +289,7 @@ public final class KVNR implements CharSequence, Comparable<KVNR>, Formattable, 
                 sum += (product >= 10) ? (product - 9) : product;
             }
 
-            //---* Modulo 10 yields the check digit directly *-----------------
+            //---* Modulo 10 yields the check digit directly *------------
             final var checkDigit = sum % 10;
             final var lastDigit = Character.getNumericValue( kvnr.charAt( 9 ) );
             if( checkDigit != lastDigit )
@@ -347,7 +302,7 @@ public final class KVNR implements CharSequence, Comparable<KVNR>, Formattable, 
 
         final var retValue = Optional.ofNullable( message );
 
-        //---* Done *----------------------------------------------------------
+        //---* Done *-----------------------------------------------------
         return retValue;
     }   //  verify()
 }

@@ -32,13 +32,11 @@ All entities that require a validation above not being \lstinline|null|, empty o
 \subsection{Implementing a Domain Data Type}
 The most important requirement for a domain data type\index{domain data type} is that its instances be immutable\index{immutable type}. This can be achieved easiest by implementing it as a \lstinline|record|\index{record}, because a record\index{record} class is immutable per definition. On the other side, records do have some limitations that may require to implement the domain data type as a regular class, as described in chapter \tqfullvref{sec:ImmutableTypes}.
 
-\bigskip
+\subsubsection{Object Creation and Validation}
 
 Whether a domain data type\index{domain data type} is created directly by calling the constructor\index{constructor} or through a factory method\index{method!factory method} does not really matter; the general criteria in favour or against one or the other approach are discussed in chapter \tqfullvref{sec:ConstructorsBuildersFactories}.
 
-Only when validation requires several complex operations – such as accessing resources like a configuration file or even connecting to an external system – is it advisable to use a factory method\index{method!factory method}.
-
-Another consideration in this context is whether there should be a \bdq{shortcut} for creating an instance of a domain data type using data from a \bdq{trusted source}.
+When validation requires several complex operations – such as accessing resources like a configuration file or even connecting to an external system – is it advisable to use a factory method\index{method!factory method}, as this would allow a \bdq{shortcut} for creating an instance of a domain data type using data from a \bdq{trusted source}.
 
 Typically, instances of a domain data\index{domain data type} type are stored – for example, in an XML or JSON file or a database – as strings. Consequently, when these strings are read, they must be converted back into an instance of the corresponding type, a process that inherently requires validating the strings.
 
@@ -47,9 +45,13 @@ However, if this validation is computationally expensive, it could lead to a sig
 
 The constructor\index{constructor} (lines~17 to 23) does not perform any validation and is therefore private, to avoid any abuse\footnote{Chapter \tqfullvref{sec:EncapsulationWithModules} describes how to prevent that the private constructor\index{constructor} is called through reflection\index{reflection}.}.
 
-The \lstinline|fromDatabase()| methods\index{method} in lines~28 to 48 and 50 to 70 create an instance of \lstinline|PersonID| from data they read form the database (more precisely, from a \lstinline|ResultSet|\index{java.sql!ResultSet}) without validation.
+The \lstinline|fromDatabase()| methods\index{method} in lines~28 to 48 and 50 to 70 create an instance of \lstinline|PersonID| from data they read from the database (more precisely, from a \lstinline|ResultSet|\index{java.sql!ResultSet}) without validation.
 
 The method \lstinline|of()| (lines~92 to 107) is the regular factory method\index{method!factory method} that validates the input data before creating a new instance of \lstinline|PersonID|.
+
+It is also possible to split the definition of the domain data type\index{domain data type} into a public interface\index{interface} and an internal implementation class\index{class!implementation class}, as described in chapter \tqfullvref{sec:Modularisation}. The factory method\index{method!factory method} is then part of the interface\index{interface}.
+
+This pattern allows to have \textit{internal} methods\index{method!internal method} for the implementation class. And it is currently the only way to \bdq{hide} the canonical constructor\index{constructor!canonical constructor} of a \lstinline|record|\index{record}. 
 
 \bigskip
 
@@ -65,17 +67,20 @@ The challenge here is to avoid having two distinct implementations of the same t
 An alternative implementation was provided for the class \lstinline|KVNR| (refer to chapter \tqvref{code:KVNR}); it looks like this:
 \lstinputlisting[linerange={15-23,62-81,174-188,213-309}]{coding/semanticTypes/KVNR.java} 
 
-\chapter*{Road Work ahead!}
+We still have the methods\index{method} \lstinline|isValid()| (lines~30 to 44) for the validation of a string without creating an instance of the domain data type\index{domain data type} and \lstinline|validate()| (lines~46 to 64) that is called by the constructor\index{constructor} (line~24), but now both are delegating the validation to the same method\index{method} \lstinline|verify()| (lines~66 to 139).
 
-\bigskip
+In case of a failed validation, this method\index{method} returns the respective error message, wrapped into an instance of \lstinline|java.util.Optional|\index{java.util!Optional} \autocite{ORACLE_DOC_OPTIONAL_CLASS}, while a validation success is indicated by an empty instance.
 
+\lstinline|isValid()| just returns the result of \lstinline|isEmpty()|\index{java.util!Optional!isEmpty()} (line~40), while \lstinline|validate()| throws an \lstinline|IllegalArgumentException|\index{java.lang!IllegalArgumentException} with the return value as the exception message (line~60).
+
+\subsubsection{Other Methods}
 A \lstinline|record|\index{record} implements the methods\index{method} \lstinline|equals()|\index{java.lang!Record!equals()} and \lstinline|hashCode()|\index{java.lang!Record!hashCode()} appropriately, but usually the method \lstinline|toString()|\index{java.lang!Record!toString()} needs to be overridden. 
 
 For a regular class\index{class}, all three methods\index{method} must be implemented, as described in chapter \tqfullvref{sec:ImplementObjectMethods}.
 
 \bigskip
 
-The method \lstinline\|toString()|\index{java.lang!Object!toString()} \autocite{ORACLE_DOC_OBJECT:toString} should return the textual representation of the data type in the format that is used to persist the data, either to a database, to XML or to JSON. If the respective data type is usually displayed in another format, it should implement the interface\index{interface} \lstinline|java.util.Formattable|\index{java.util!Formattable} \autocite{ORACLE_DOC_FORMATTABLE_INTERFACE}	that emits the formatted representation. It is also a good idea to introduce a method \lstinline|formatted()| that returns the same.
+The method \lstinline\|toString()|\index{java.lang!Object!toString()} \autocite{ORACLE_DOC_OBJECT:toString} should return the textual representation of the data type in the format that is used to persist the data, either to a database, to XML\index{XML} or to JSON\index{JSON}. If the respective data type is usually displayed in another format, it should implement the interface\index{interface} \lstinline|java.util.Formattable|\index{java.util!Formattable} \autocite{ORACLE_DOC_FORMATTABLE_INTERFACE}	that emits the formatted representation. It is also a good idea to introduce a method \lstinline|formatted()| that returns the same.
 
 For the class \lstinline|TaxIDGerman| (refer to chapter \tqvref{code:TaxIDGerman}) this can look like this:
 \lstinputlisting[linerange={260-303,377-382}]{coding/semanticTypes/TaxIDGerman.java}
@@ -99,6 +104,17 @@ The interface\index{interface} \lstinline|java.lang.CharSequence|\index{java.lan
 \bigskip
 
 Finally it should be considered to implement the interface\index{interface} \lstinline|java.io.Serializable|\index{java.io!Serializable} \autocite{ORACLE_DOC_SERIALIAZABLE_INTERFACE} as well. Usually, this interface does not require to implement any additional methods. More details can be found in chapter \tqvref{sec:Serialization} that covers the whole topic of serialisation.
+
+\subsection{Domain Data Type Libraries}
+If you work in the context of a larger organisation, you should consider to create a library with implementations for all the domain data types\index{domain data type} used by this organisation.
+
+You should decide for one unique pattern for the implementation of all the domain data types\index{domain data type} and enforce that strictly, even it may be overkill for some more simple types.
+
+You should also annotate the types for the ORM\index{ORM} of choice, and for the JSON\index{JSON} and XML\index{XML} parsers/builders that are in use in that organisation.
+
+Alternatively, you should consider to add the previously mentioned \bdq{shortcut} factories for all types (\lstinline|fromDatabase()|, \lstinline|fromJSON()|, \lstinline|fromXML()| and so on, as JSON\index{JSON} and XML\index{XML} are not the only possible formats).
+
+You should make sure that all relevant code dealing with the wrapped values is part of this library, so that all other code deals only with instances of the domain data types\index{domain data type}.
 
 %==============================================================================
 % End of file!!

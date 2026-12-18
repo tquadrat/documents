@@ -68,7 +68,7 @@ public final class KVNR implements CharSequence, Comparable<KVNR>, Formattable, 
      *  letters as first character, while
      *  {@link #isValid(String)}
      *  rejects lowercase letters.</p>
-     *  <p>In any case, the KVNR is stored with an uppercase letter a
+     *  <p>In any case, the KVNR is stored with an uppercase letter as
      *  first character.</p>
      */
     public KVNR( final String kvnr )
@@ -250,20 +250,20 @@ public final class KVNR implements CharSequence, Comparable<KVNR>, Formattable, 
         if( firstLetter < 'A' || firstLetter > 'Z' )
         {
             message = """
-                First letter of a KVNR must be a capital letter between 'A' and 'Z': %s\
-                """.formatted( kvnr );
+````````````````First letter of a KVNR must be a capital letter between 'A' and 'Z': %s\
+````````````````""".formatted( kvnr );
         }
         if( isNull( message ) && kvnr.length() != 10 )
         {
             message = """
-                Length of KVNR must be 10; it is %2$d: %1$s\
-                """.formatted( kvnr, kvnr.length() );
+````````````````Length of KVNR must be 10; it is %2$d: %1$s\
+````````````````""".formatted( kvnr, kvnr.length() );
         }
         if( isNull( message ) && !m_KVNRPattern.matcher( kvnr ).matches() )
         {
             message = """
-                Invalid format for KVNR: %s\
-                """.formatted( kvnr );
+````````````````Invalid format for KVNR: %s\
+````````````````""".formatted( kvnr );
         }
 
         if( isNull( message ) )
@@ -295,8 +295,8 @@ public final class KVNR implements CharSequence, Comparable<KVNR>, Formattable, 
             if( checkDigit != lastDigit )
             {
                 message = """
-                    The check digit is invalid! It is %3$d, but %2$d was expected: %1$s\
-                    """.formatted( kvnr, lastDigit, checkDigit );
+````````````````````The check digit is invalid! It is %3$d, but %2$d was expected: %1$s\
+````````````````````""".formatted( kvnr, lastDigit, checkDigit );
             }
         }
 
@@ -307,7 +307,3 @@ public final class KVNR implements CharSequence, Comparable<KVNR>, Formattable, 
     }   //  verify()
 }
 //  class KVNR
-
-/*
- *  End of File
- */

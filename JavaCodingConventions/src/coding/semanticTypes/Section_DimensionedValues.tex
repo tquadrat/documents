@@ -1,4 +1,107 @@
+\section{Dimensioned Values}\label{sec:DimensionedValues}
+On 1999-09-23, a NASA\index{NASA} Mars exploration mission failed because of the loss of the \bdq{Mars Climate Orbiter}\index{Mars Climate Orbiter} (MCO)\index{MCO|see {Mars Climate Orbiter}}. The article at \autocite{Teitel:MCO_Loss} describes the reasons\footnote{Additional information can be found here: \autocite{NASA:MarsClimateOrbiter, NASA:MarsClimateOrbiterLoss, NASA:MarsClimateOrbiterLossReport, Oberg:MCOLoss}.}:
 
+\begin{quote}
+``[…] one instance sticks out as an unfortunate blemish on NASA's\index{NASA} Martian record: the loss of the \bdq{Mars Climate Orbiter}\index{Mars Climate Orbiter}, which was chalked up to an unfortunate mixup between imperial and metric units of measurement. 
+
+[…]
+
+First, spacecraft data is transferred to the ground and processed by a software program; in the case of MCO\index{Mars Climate Orbiter} the program was called \texttt{SM\_FORCES} (\bdq{small forces}). The data is processed then placed into an \bdq{Angular Momentum Desaturation} file. The operations navigation team from JPL\index{JPL} then used the information in that file to model the forces acting on the spacecraft and adjusted its trajectory by firing its thrusters as needed. 
+
+After every thruster firing, the change in velocity was measured and calculations about its performance carried out both by the spacecraft and by support computers on Earth.
+
+[…]
+
+It turned out that the two systems were using different units of measurements. The \bdq{Software Interface Specification} that was used to define the \bdq{Angular Momentum Desaturation} file on board the spacecraft relied on the widely used – and metric – Newton-seconds as the units for measuring impulse (which is defined as force multiplied by time). 
+
+The ground computers, on the other hand, used software that used imperial pound-seconds to measure impulse. So metric onboard the spacecraft, imperial on the ground. 
+
+This means that every impulse measurement done by the \bdq{Angular Momentum Desaturation} software underestimated the effects of the thrusters on the spacecraft by a factor of 4.45 (1 pound of force is equal to 4.45 Newtons).
+
+[…]
+
+Throughout the nine month cruise to Mars, seven small errors were introduced into MCO's\index{Mars Climate Orbiter} trajectory estimates. Together, these errors put the spacecraft 105~miles (170~kilometers) closer to the Martian surface than it should have been when it encountered the planet. It was, quite simply, an unsurvivably low encounter altitude.
+
+[…]
+
+Regardless of the spacecraft's fate, losing MCO\index{Mars Climate Orbiter} was an embarrassing blow to Martian exploration. The silver lining, albeit a thin one, is that we learned a valuable lesson: double checking units between systems that have to work together is never worth overlooking. Because, really, you'd think rocket scientists would know better. But hey, live and learn.'' \\
+Amy Shira Teitel: \textit{The Time NASA Lost a Mars Orbiter Because of a Metric System Mixup} \autocite{Teitel:MCO_Loss}
+\end{quote}
+
+Most probably, neither the software on board of the Mars Climate Orbiter\index{Mars Climate Orbiter} nor that of the ground computers was written in \Java. It is equally unlikely that you will have to write a Java program for controlling spacecraft in the foreseeable future.
+
+But the problem that leads to the loss of the MCO\index{Mars Climate Orbiter} is common and also known to Java programmers.
+
+In most cases, the unit for a numerical value is mentioned in the project specifications. With some luck it has found its way to the Javadoc\index{javadoc} for the method\index{method} or constructor\index{constructor} that consumes it – given you have the luck that there is a Javadoc\index{javadoc} comment at all.
+
+But that a numerical value \textit{is said to mean} centimeters or Joule or pounds is one thing, \textit{to validate this} within the program is a completely different issue.
+
+The package\index{package} \lstinline|java.util.concurrent|\index{java.util.concurrent} \autocite{ORACLE_DOC_CONCURRENT_PACKAGE} that was introduced with Java~5, has addressed this by the introduction of the \lstinline|enum| \lstinline|TimeUnit|\index{java.util.concurrent!TimeUnit} \autocite{ORACLE_DOC_TIMEUNIT_ENUM}.
+
+A \lstinline|TimeUnit|\index{java.util.concurrent!TimeUnit} represents time durations at a given unit of granularity and provides utility methods to convert across units, and to perform timing and delay operations in these units. It is mainly used to inform time-based methods\index{method} how a given timing parameter should be interpreted. For example, the following code will timeout in 50~milliseconds if the lock is not available:
+\keeplisting{2}
+\begin{lstlisting}
+Lock lock = …
+if( lock.tryLock( 50L, TimeUnit.MILLISECONDS ) ) …
+\end{lstlisting}
+
+\keeplisting{2}
+while this code will timeout in 50~seconds:
+\begin{lstlisting}
+Lock lock = …
+if( lock.tryLock( 50L, TimeUnit.SECONDS ) ) …
+\end{lstlisting}
+
+\keeplisting{3}
+This forces the programmer to express their intention explicitly – as long as literals are used~…
+\begin{lstlisting}
+/**
+ *  The timeout as provided on the command line.
+ */
+private final long m_TimeOut;
+
+…
+
+Lock lock = …
+if( lock.tryLock( m_TimeOut, TimeUnit.SECONDS ) ) …
+\end{lstlisting}
+
+Nothing protects the code from a user who provides one thousand time units, thinking it would be milliseconds, but in fact it are seconds~…
+
+\bigskip
+
+Of course we could implement types for seconds, meters, pounds like we did it for the domain data types as described \hyperref[sec:DomainDataTypes]{above}. However, this would mean that a great many classes would need to be implemented, and it would also fail to account for the fact that units can be converted into one another:
+\begin{itemize}[nosep]
+	\item{100 centimeters are one meter}
+	\item{1000 kg are one metric ton}
+	\item{1760 yards are one mile}
+	\item{one inch is 2.54 centimeters}
+\end{itemize} 
+
+\chapter*{Road Work ahead!}
+
+
+
+
+
+
+Die Mission war der Mars Climate Orbiter (NASA/JPL, Verlust am 23. September 1999). Das Bodensystem lieferte Schubimpulse in Pfund-Kraft-Sekunden (imperial), die Navigation erwartete Newtonsekunden (metrisch). Die Sonde kam dadurch viel zu tief an den Mars heran.
+
+Offizielle Quellen
+
+Hintergrund und Analyse
+
+IEEE Spectrum, „Why the Mars Probe went off course“: Der Artikel argumentiert, dass der Einheitenfehler nur ein Symptom war. Die eigentliche Ursache sei das Versagen im Systems Engineering und in den Prüfprozessen gewesen. https://spectrum.ieee.org/why-the-mars-probe-went-off-course
+Physics Today, „Mars Climate Orbiter lost“: https://physicstoday.aip.org/news/mars-climate-orbiter-lost
+Vice, „The time NASA lost a Mars orbiter because of a metric system mixup“: Der Text erklärt den technischen Ablauf gut verständlich. https://www.vice.com/en/article/the-time-nasa-lost-a-mars-orbiter-because-of-a-metric-system-mixup
+Popular Mechanics (via AOL): https://www.aol.com/articles/oops-nasa-lost-125-million-133000893.html
+
+Fachlich/akademisch
+
+Fallstudie der University of North Texas zu MCO und Mars Polar Lander (Testing, Kommunikation): https://journals.library.unt.edu/index.php/undergrad/article/download/371/300/1572
+Überblick über Mars-Mission-Fehlerberichte (arXiv): https://arxiv.org/pdf/1903.02461
+
+Den Originalbericht findest du unter dem Titel „Mars Climate Orbiter Mishap Investigation Board – Phase I Report“ (Nov. 1999). Ich habe die URL dafür hier nicht verifiziert.
 %==============================================================================
 % End of file!!
 %==============================================================================

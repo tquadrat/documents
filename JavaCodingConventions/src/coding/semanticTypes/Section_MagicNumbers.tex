@@ -1,0 +1,55 @@
+\section{Magic Numbers}\label{sec:MagicNumbers}
+Wikipedia says about magic numbers\index{magic number}:
+\begin{quote}
+``In computer programming, a \textit{magic number}\index{magic number} or \textit{magic constant}\index{magic constant|see {magic number}} is a numeric literal in source code whose meaning is unclear to the reader. […] Also, a number that is relatively uniquely associated with a particular concept, such as a universally unique identifier, might be classified as a magic number.
+
+[…]
+
+Using a magic number in source code is considered an anti-pattern and breaks one of the oldest rules of programming, dating back to the COBOL\index{COBOL}, FORTRAN\index{FORTRAN} and \mbox{PL/1}\index{PL/1} manuals of the 1960s.
+
+For example, in the following code that computes a price after tax, \mbox{1.05} is a magic number since the value encodes the sales tax rate, \mbox{5\%}, in a way that is less than obvious.
+\begin{lstlisting}[language=FORTRAN]
+price_after_tax = 1.05 * price
+\end{lstlisting}
+
+The use of magic numbers in code obscures the developers' intent in choosing that number, increases opportunities for subtle errors, and makes it more difficult for the program to be adapted and extended in the future. As an example, it is difficult to tell whether every digit in \mbox{3.14159265358979323846} is correctly typed, or if this constant for pi can be truncated to \mbox{3.14159} without affecting the functionality of the program with its reduced precision. Replacing all significant magic numbers with \textit{named constants}\index{named constant} (also called explanatory variables\index{explanatory variable|see {named constant}}) makes programs easier to read, understand and maintain.
+
+The example above can be improved by adding a descriptively named variable:
+\begin{lstlisting}[language=FORTRAN,numbers=none]
+TAX = 0.05
+price_after_tax = (1.0 + TAX) * price
+\end{lstlisting}
+
+A good name can result in code that is more easily understood by a maintainer who is not the original author and even the original author after a period of time. An example of an uninformatively named constant\index{named constant} is
+\begin{lstlisting}[language=c++]
+constexpr int SIXTEEN = 16;
+\end{lstlisting}
+while 
+\begin{lstlisting}[language=c++,numbers=none]
+constexpr int NUMBER_OF_BITS = 16;
+\end{lstlisting}
+might be more useful.
+
+Non-numeric data can have the same magical properties, and therefore, the same issues as magic numbers. Thus, declaring 
+\begin{lstlisting}[language=c++,numbers=none]
+const string testUserName = "John";
+\end{lstlisting}
+and using \lstinline|testUserName| might be better than using the literal \lstinline|"John"| directly.'' \\
+Wikipedia: \textit{Magic number (programming)} \autocite{WIKIPEDIA:MagicNumber}
+\end{quote}
+
+The Wikipedia article further lists a bunch of advantages of using \bdq{named constants}\index{named constant} instead of literals that I do not want to repeat here.
+
+However, giving a name to a (numerical) constant is only half the battle.
+
+Methods are often defined with numerical parameters whose values carry an arbitrarily assigned meaning. Frequently, constants are defined for these values, which usually allows one to discern the intended meaning of a value within the source code.
+
+The problem is that the compiler cannot detect if the wrong constant is used, and it is always possible to use a literal value instead. The error only becomes apparent at runtime.
+%------------------------------------------------------------------------------
+
+\chapter*{Road Work ahead!}
+
+%==============================================================================
+% End of file!!
+%==============================================================================
+

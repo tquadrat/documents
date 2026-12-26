@@ -80,9 +80,22 @@ Of course we could implement types for seconds, meters, pounds like we did it fo
 
 This leads us to \bdq{Dimensioned Value Types}\index{dimensioned value} or  simply \bdq{dimensioned values}.
 
-\chapter*{Road Work ahead!}
+\bigskip
 
+Such a dimensioned value\index{dimensioned value} consists of a numerical value and its corresponding dimension or unit, with each unit providing a factor that allows the value to be converted into the base unit and back again. For lengths, an implementation can look like this:
 
+\lstinputlisting[linerange={1-22,48-56,62-67,74-78,
+123-144,157-235,267-284}]{coding/semanticTypes/Length.java}
+
+The chapters \tqfullvref{code:Length} and \tqfullvref{code:ValueBase} cover the class \lstinline|Length| and the base class\index{class!base class} for dimensioned values\index{dimensioned value} \lstinline|ValueBase|.
+
+The units for lengths, weights, areas and so on are usually converted into each other by simply multiplication or division operations. This does not work for temperatures; the definition for a temparature unit looks like this therefore:
+
+\lstinputlisting[linerange={40-42,52-59},gobble={8}]{code/Temperature.java}
+
+The chapter \tqfullvref{code:Temperature} describes the class \lstinline|Temperature| in more detail.
+
+Regarding the required arithmetic operations with \lstinline|BigDecimal|\index{java.math!BigDecimal} instances you should also have a look into chapter \tqfullvref{sec:BigDecimalArithmetics}.
 
 %==============================================================================
 % End of file!!

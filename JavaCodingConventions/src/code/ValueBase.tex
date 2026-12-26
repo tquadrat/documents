@@ -1,0 +1,44 @@
+\subsection{DimensionedValue}\label{code:ValueBase}
+
+The interface \lstinline|DimensionedValue| defines the operations that are allowed for Dimensioned Value Types\index{dimensioned value}.
+
+The class \lstinline|ValueBase| is meant as the base class for dimensioned values; as such, it implements the interface \lstinline|DimensionedValue|. 
+ 
+According to the definition for a semantic type\index{semantic type}, it has to be unmodifiable. But if the method \lstinline|setUnit()| (declared in line~351 of \texttt{DimensionedValue.java} below) is implemented as described there and shown in line~196 of \texttt{ValueBase.java}, the (apparent) unit can be changed. Consequently, any dimensioned type\index{dimensioned value} based on this interface/this base class is only \textit{semantically} unmodifiable. That means that the results of \lstinline|equals()|\index{java.lang!Object!equals()}, \lstinline|hashCode()|\index{java.lang!Object!hashCode()} and \lstinline|compareTo()|\index{java.lang!Comparable!compareTo()} remain stable all the time, but that the return value of subsequent calls to \lstinline|toString()|\index{java.lang!Object!toString()} can be different.
+
+Unfortunately, is also affects what returned by the method \lstinline|value()|, and that can cause nasty effects when the same instance is accessed concurrently. But calls to \lstinline|convert()| remain thread-safe.
+
+\keeplisting{10}
+If this is unwanted, you can implement \lstinline|setUnit()| like this:
+\begin{lstlisting}
+/**
+ *  {@inheritDoc}
+ */
+@Override
+public final I setUnit( final D dimension )
+{
+    final var value = convert( dimension );
+    final var retValue = (I) newInstance( dimension, value );
+
+    //---* Done *-----------------------------------------------------
+    return retValue;
+}   //  setUnit()
+\end{lstlisting}
+Then you should also make the attribute \lstinline|m_Unit| final.
+
+This is also the version that you will find for the real life implementations of interface and class that can be found at
+\autocite{TQUADRAT_ORG_FOUNDATION_DIMENSIONEDVALUE} and \autocite{TQUADRAT_ORG_FOUNDATION_VALUEBASE}.
+
+
+
+%------------------------------------------------------------------------------
+
+\paragraph{The Code}\
+
+\lstinputlisting[caption={ValueBase.java}]{code/DimensionedValue.java}
+
+\lstinputlisting[caption={ValueBase.java}]{code/ValueBase.java}
+
+%==============================================================================
+% End of file!!
+%==============================================================================

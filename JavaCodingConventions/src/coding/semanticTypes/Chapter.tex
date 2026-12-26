@@ -48,12 +48,7 @@ Chapter \tqfullvref{code:SemanticTypes} lists some examples for custom semantic 
 
 \input{coding/semanticTypes/Section_DomainDataTypes}
 \input{coding/semanticTypes/Section_DimensionedValues}
-
-%------------------------------------------------------------------------------
-
-\section{Magic Numbers}\label{sec:MagicNumbers}
-
-\chapter*{Road Work ahead!}
+\input{coding/semanticTypes/Section_MagicNumbers}
 
 %------------------------------------------------------------------------------
 
@@ -205,7 +200,7 @@ can be as tiny as a matchbox or big enough for an aircraft carrier – because w
 
 A solution may look like this:
 \index{org.tquadrat.foundation.lang!Objects!requireNonNullArgument()}\index{org.tquadrat.foundation.lang!Objects!requireValidDoubleArgument()}\index{org.tquadrat.foundation.util!StringUtils!format()}\index{java.lang!Comparable}\index{java.lang!Comparable!compareTo()}\index{java.lang!Double!compare()}\index{java.lang!Object!toString()}\index{java.lang!Object!clone()}\index{java.lang!CloneNotSupportedException}\index{org.tquadrat.foundation.exception!UnexpectedExceptionError}\index{java.lang!Object!toString()}
-\begin{lstlisting}[numbers=left,caption={Dimensioned Value Length}]
+\begin{lstlisting}
 public record Length( Dimension dimension, double value ) implements Cloneable, Comparable<Length>
 {
         /*---------------*\

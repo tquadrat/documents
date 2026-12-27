@@ -38,13 +38,64 @@ and using \lstinline|testUserName| might be better than using the literal \lstin
 Wikipedia: \textit{Magic number (programming)} \autocite{WIKIPEDIA:MagicNumber}
 \end{quote}
 
-The Wikipedia article further lists a bunch of advantages of using \bdq{named constants}\index{named constant} instead of literals that I do not want to repeat here.
+The Wikipedia article further lists a bunch of advantages of using \bdq{named constants}\index{named constant} instead of literals that I want to repeat here:
+\begin{itemize}
+	\item{\textbf{Better readability.} A programmer reading the code might wonder, what does the number \bsq{42} mean here? Why \bsq{42}? The programmer might infer the meaning after reading the code carefully, but it is not obvious. Magic numbers\index{magic number} become particularly confusing when the same number is used for different purposes in one section of code.}
+
+	\item{\textbf{Easier to maintain.} It is easier to alter the value of the number, as it is not duplicated. Changing the value of a magic number\index{magic number} is error-prone, because the same value is often used several times in different places within a program. Also, when two semantically distinct variables or numbers have the same value they may be accidentally both edited together. A programmer might naively replace every instance of \bsq{42} in the program with another value despite the number is used in different contexts with different meanings. By contrast, changing the value of a named constant\index{named constant} would be a simple, one-line change.}
+
+	\item{\textbf{Encourages documentation.} The single place where the named constant\index{name constant} is declared makes a good place to document what the value means and why it has the value it does. Having the same value in a plethora of places either leads to duplicate comments (and attendant problems when updating some but missing some) or leaves no one place where it's both natural for the author to explain the value and likely the reader shall look for an explanation.}
+
+	\item{\textbf{Coalesces information.} The declarations of \bdq{magic number} variables can be placed together, usually at the top of a method, class or file, facilitating their review and change.}
+
+	\item{\textbf{Detects typos.} Using a name constant\index{named constant} (instead of a literal) takes advantage of a compiler's checking. Accidentally typing \bsq{62} instead of \bsq{42} would go undetected, whereas typing \bdq{\lstinline|ANWSER|} instead of \bdq{\lstinline|ANSWER|} would result in the compiler's message that there is no symbol named \bdq{\lstinline|ANWSER|}.}
+\end{itemize}
+
+\bigskip
 
 However, giving a name to a (numerical) constant is only half the battle.
 
 Methods are often defined with numerical parameters whose values carry an arbitrarily assigned meaning. Frequently, constants are defined for these values, which usually allows one to discern the intended meaning of a value within the source code.
 
+Strictly speaking, these numerical parameters are not \bdq{magic numbers}\index{magic number}, but the issue is of a similar nature.
+
 The problem is that the compiler cannot detect if the wrong constant is used, and it is always possible to use a literal value instead. The error only becomes apparent at runtime.
+
+The package \lstinline|java.sql|\index{java.sql} contains a class \lstinline|Types|\index{java.sql!Types} \autocite{ORACLE_DOC_TYPES_CLASS} which consists solely of a series of integer constants. Each of these constants stands for an SQL data type.
+
+\keeplisting{4}
+The class \lstinline|java.math.BigDecimal|\index{java.math!BigDecimal} \autocite{ORACLE_DOC_BIGDECIMAL_CLASS} defines a series of integer constants with names beginning with \bdq{\texttt{ROUND\_}} for the various rounding modes. These are used like this:
+\begin{lstlisting}
+final var value = BigDecimal.valueOf( 1234567 );
+final var result = value.divide( BigDecimal.valueOf( 3456 ), ROUND_UP );
+\end{lstlisting}
+\keeplisting{2}
+But the compiler would not complain, too, if the code would be written like below: 
+\begin{lstlisting}
+final var value = BigDecimal.valueOf( 1234567 );
+final var result = value.divide( BigDecimal.valueOf( 3456 ), 0 );
+\end{lstlisting}
+\keeplisting{4}
+It would not even complain about this version of the code:
+\begin{lstlisting}
+final var value = BigDecimal.valueOf( 1234567 );
+final var result = value.divide( BigDecimal.valueOf( 3456 ), java.sql.Types.NULL );
+\end{lstlisting}
+All three versions above would not only compile, they would also work as expected. 
+\keeplisting{4}
+That would be different for the following code snippet:
+\begin{lstlisting}
+final var value = BigDecimal.valueOf( 1234567 );
+final var result1 = value.divide( BigDecimal.valueOf( 3456 ), 99 );
+final var result2 = value.divide( BigDecimal.valueOf( 3456 ), java.sql.Types.NCLOB );
+\end{lstlisting}
+Again, no complaints from the compiler, but during runtime, these lines would cause an exception to be thrown.
+ 
+
+\autocite{ORACLE_DOC_ROUNDINGMODE_ENUM}
+\autocite{ORACLE_DOC_JDBCTYPE_ENUM}
+
+
 %------------------------------------------------------------------------------
 
 \chapter*{Road Work ahead!}

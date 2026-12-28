@@ -90,15 +90,14 @@ final var result1 = value.divide( BigDecimal.valueOf( 3456 ), 99 );
 final var result2 = value.divide( BigDecimal.valueOf( 3456 ), java.sql.Types.NCLOB );
 \end{lstlisting}
 Again, no complaints from the compiler, but during runtime, these lines would cause an exception to be thrown.
- 
 
-\autocite{ORACLE_DOC_ROUNDINGMODE_ENUM}
-\autocite{ORACLE_DOC_JDBCTYPE_ENUM}
+Just as with magic numbers\index{magic number}, this problem has long been known. Enumeration types are the language feature that is usually used to address it. But not all programming languages does have that feature. Java introduced \lstinline|enum| with version~5 in 2004, and it took several more versions before alternative APIs were introduced that took the new \lstinline|enum| values instead of the previously used integers.
 
+\lstinline|java.math.RoundingMode|\index{java.math!RoundingMode} \autocite{ORACLE_DOC_ROUNDINGMODE_ENUM} was already introduced with Java~5, the methods that take the rounding mode as integers are deprecated since Java~9, but they are still existing.
 
-%------------------------------------------------------------------------------
+The replacement for \lstinline|java.sql.Types|\index{java.sql!Types} is \lstinline|java.sql.JDBCType|\index{java.sql!JDBCType} \autocite{ORACLE_DOC_JDBCTYPE_ENUM}, and it was introduced with Java~8, but the APIs using the integer values are still not deprecated.
 
-\chapter*{Road Work ahead!}
+New code should always use \lstinline|enum| values instead of integers wherever appropriate.
 
 %==============================================================================
 % End of file!!

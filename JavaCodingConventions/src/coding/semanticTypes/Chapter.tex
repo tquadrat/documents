@@ -54,26 +54,23 @@ Chapter \tqfullvref{code:SemanticTypes} lists some examples for custom semantic 
 
 \chapter*{Road Work ahead!}
 
-Using specific data types instead of generic ones, like \lstinline|java.lang.String|\index{java.lang!String}, whenever appropriate. \Java is a strongly type language, and this makes the compiler a powerful tool in regards of pre-emptive error detection – if you give it the chance. This is discussed in more details in chapter \tqfullvref{sec:SemanticTypes}. 
-
-
-
-
-
-
-
-Basically, we distinguish two types of ‘Semantic Types’: first there are the ‘Business Data Types’ or 'Domain Objects', and then we have ‘Dimensioned Values’.
+\section{Summary}
 
 \subsubsection{Principles}
 \begin{enumerate}[label=P\arabic*.]
-\item{Semantic types are immutable\index{immutable type}.
+	\item{Semantic types are immutable\index{immutable type}.
 
 Once created, a semantic type instance cannot be modified, like a number.}
 
-\item{A semantic type instance has to be validated on creation.
+	\item{A semantic type instance has to be validated on creation.
 
 Once instantiated, the semantic type instance remains valid.}
 \end{enumerate}
+
+
+Using specific data types instead of generic ones, like \lstinline|java.lang.String|\index{java.lang!String}, whenever appropriate. \Java is a strongly type language, and this makes the compiler a powerful tool in regards of pre-emptive error detection – if you give it the chance. This is discussed in more details in chapter \tqfullvref{sec:SemanticTypes}. 
+
+Basically, we distinguish two types of ‘Semantic Types’: first there are the ‘Business Data Types’ or 'Domain Objects', and then we have ‘Dimensioned Values’.
 
 Assume the following specification: “A person is identified by an alpha-numeric id with seven places; the first place has to be a letter, all other places can be letters and digits; only capital letters are allowed, but not ‘I’, ‘J’, ‘O’ and ‘Q’."
 

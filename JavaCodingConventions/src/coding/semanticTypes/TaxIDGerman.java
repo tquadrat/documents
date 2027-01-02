@@ -180,7 +180,6 @@ public final class TaxIDGerman implements CharSequence, Comparable<TaxIDGerman>,
      *  @param  sequence    The first ten places of a tax id.
      *  @return {@true} if the condition is met, {@false} if not.
      */
-    @SuppressWarnings( "Convert2streamapi" )
     private static final boolean checkFrequency( final CharSequence sequence )
     {
         var retValue = true;

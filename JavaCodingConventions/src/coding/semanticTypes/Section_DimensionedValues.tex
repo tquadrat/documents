@@ -36,42 +36,9 @@ In most cases, the unit for a numerical value is mentioned in the project specif
 
 But that a numerical value \textit{is said to mean} centimeters or Joule or pounds is one thing, \textit{to validate this} within the program is a completely different issue.
 
-\bigskip
+The package\index{package} \lstinline|java.util.concurrent|\index{java.util.concurrent} \autocite{ORACLE_DOC_CONCURRENT_PACKAGE} that was introduced with Java~5, has addressed this by the introduction of the \lstinline|enum| \lstinline|TimeUnit|\index{java.util.concurrent!TimeUnit} \autocite{ORACLE_DOC_TIMEUNIT_ENUM}.
 
-Consider a class that defines a cardboard box as it can be used to describe a package. The specification says that the length of such a box is always greater than or equals to the width, and that the width is always greater than or equals to the height of the box. But for some reason it does not specify wether these dimensions are inch, feet or centimeters~…
-
-\keeplisting{1}
-The implementation for such a \lstinline|CardboardBox| class may look like this:
-\index{org.tquadrat.foundation.lang!Objects!requireValidDoubleArgument()}\index{java.util!Arrays!sort()}
-\begin{lstlisting}
-public final class CardboardBox
-{
-    final double m_Height;
-    final double m_Length;
-    final double m_Width;
-    
-    public CardboardBox( final double height, final double length, final double width )
-    {
-        final var values = new double [] 
-        { 
-            requireValidDoubleArgument( height, "height", (_,h) -> h > 0.0 ),
-            requireValidDoubleArgument( length, "length", (_,l) -> l > 0.0 ),
-            requireValidDoubleArgument( width, "width", (_,w) -> w > 0.0 )
-        }
-        sort( values );
-        m_Height = values [2];
-        m_Length = values [0];
-        m_Width = values [1];
-    }   //  CardboardBox()
-}
-//  class CardboardBox
-\end{lstlisting}
-
-This implementation clearly offers no guidance to help avoid errors when specifying dimensions for length, width, and height. The arguments could be in millimeters, centimeters, or even kilometers, and there is no way to validate this.
-
-The package\index{package} \lstinline|java.util.concurrent|\index{java.util.concurrent} \autocite{ORACLE_DOC_CONCURRENT_PACKAGE} that was introduced with Java~5 has addressed a similar issue by the introduction of the \lstinline|enum| \lstinline|TimeUnit|\index{java.util.concurrent!TimeUnit} \autocite{ORACLE_DOC_TIMEUNIT_ENUM}.
-
-A \lstinline|TimeUnit|\index{java.util.concurrent!TimeUnit} represents time durations at a given unit of granularity and provides utility methods to convert across units, and to perform timing and delay operations in these units. It is mainly used to inform time-based methods\index{method} how a given timing parameter should be interpreted. For example, the following code will timeout in 50~milliseconds if the lock is not available:
+A \lstinline|TimeUnit|\index{java.util.concurrent!TimeUnit} represents time durations at a given unit of granularity and provides utility methods to convert across units, and to perform timing and delay operations in these units. It is mainly used to inform time-based methods\index{method} how a given timing parameter should be interpreted. For example, the following code will timeout within 50~milliseconds if the lock is not available:
 \keeplisting{2}
 \begin{lstlisting}
 Lock lock = …
@@ -79,7 +46,7 @@ if( lock.tryLock( 50L, TimeUnit.MILLISECONDS ) ) …
 \end{lstlisting}
 
 \keeplisting{2}
-while this code will timeout in 50~seconds:
+while this code will timeout within 50~seconds:
 \begin{lstlisting}
 Lock lock = …
 if( lock.tryLock( 50L, TimeUnit.SECONDS ) ) …
@@ -101,8 +68,11 @@ if( lock.tryLock( m_TimeOut, TimeUnit.SECONDS ) ) …
 
 Nothing protects the code from a user who provides one thousand time units, thinking it would be milliseconds, but in fact it are seconds~…
 
-\keeplisting{1}
-An implementation for \lstinline|CardboardBox| that follows that pattern could look like this:
+An implementation for \lstinline|CardboardBox| that follows that pattern could look like that shown on the next page.
+
+\clearpage
+
+\keeplisting{20}
 \index{org.tquadrat.foundation.lang!Objects!requireValidDoubleArgument()}\index{java.util!Arrays!sort()}
 \begin{lstlisting}
 public final class CardboardBox
@@ -131,7 +101,9 @@ public final class CardboardBox
 }
 //  class CardboardBox
 \end{lstlisting}
-It still suffers from the problem that still the number are separate from the units, but it is better than nothing.
+It again suffers from the problem that still the number are separate from the units, but it is better than nothing.
+
+\bigskip
 
 Of course we could implement types for seconds, meters, pounds like we did it for the domain data types as described \hyperref[sec:DomainDataTypes]{above}. However, this would mean that a great many classes would need to be implemented, and it would also fail to account for the fact that units can be converted into one another:
 \begin{itemize}[nosep]
@@ -139,19 +111,16 @@ Of course we could implement types for seconds, meters, pounds like we did it fo
 	\item{1000 kg are one metric ton}
 	\item{1760 yards are one mile}
 	\item{one inch is 2.54 centimeters}
-\end{itemize}
-In this regard it would be even a step back from the approach as implemented by the package\index{package} \lstinline|java.util.concurrent|\index{java.util.concurrent}.
+\end{itemize} 
 
-This leads us to \bdq{Dimensioned Value Types}\index{dimensioned value} or simply \bdq{dimensioned values}.
-
-\bigskip
+This leads us to \bdq{Dimensioned Value Types}\index{dimensioned value} or  simply \bdq{dimensioned values}.
 
 Such a dimensioned value\index{dimensioned value} consists of a numerical value and its corresponding dimension or unit, with each unit providing a factor that allows the value to be converted into the base unit and back again. For lengths, an implementation can look like this:
 
 \lstinputlisting[linerange={1-22,48-56,62-67,74-78,
 123-144,157-235,267-284}]{coding/semanticTypes/Length.java}
 
-The chapters \tqfullvref{code:Length} and \tqfullvref{code:ValueBase} cover the class \lstinline|Length| and the base class\index{class!base class} for dimensioned values\index{dimensioned value} \lstinline|ValueBase| in more detail.
+The chapters \tqfullvref{code:Length} and \tqfullvref{code:ValueBase} cover the class \lstinline|Length| and the base class\index{class!base class} for dimensioned values\index{dimensioned value} \lstinline|ValueBase|.
 
 \keeplisting{18}
 Based on such a class for length values, the implementation for \lstinline|CardboardBox| looks like this:
@@ -180,9 +149,32 @@ public final class CardboardBox
 //  class CardboardBox
 \end{lstlisting}
 
+\keeplisting{5}
+This would allow us to enforce that the volume of a cardboard box may not exceed 1.5~m\textsuperscript{3}:
+\begin{lstlisting}[firstnumber=18]
+…
+final var volume = m_Height.baseValue()
+    .multiply( m_Length.baseValue() )
+    .multiply( m_Width.baseValue() );
+if( volume.compareTo( BigDecimal.valueOf( 1.5 ) ) > 0 ) 
+{
+    throw new IllegalArgumentException( "Box is too large" );
+}
+\end{lstlisting}
+
+\keeplisting{5}
+With a dimensioned value for volumes, the check could be implemented even more concise:
+\begin{lstlisting}[firstnumber=18]
+…
+final var volume = new Volume( m_Height, m_Length, m_Width );
+if( volume.compareTo( new Volume( CUBIC_METER, BigDecimal.valueOf( 1.5 ) ) ) > 0 )
+{
+    throw new IllegalArgumentException( "Box is too large" );
+}
+\end{lstlisting}
+
 \bigskip
 
-\keeplisting{11}
 The units for lengths, weights, areas and so on are usually converted into each other by simply multiplication or division operations. This does not work for temperatures; the definition for a temparature unit looks like this therefore:
 
 \lstinputlisting[linerange={40-42,52-59},gobble={8}]{code/Temperature.java}

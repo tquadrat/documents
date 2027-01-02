@@ -38,7 +38,7 @@ Whether a domain data type\index{domain data type} is created directly by callin
 
 When validation requires several complex operations – such as accessing resources like a configuration file or even connecting to an external system – is it advisable to use a factory method\index{method!factory method}, as this would allow a \bdq{shortcut} for creating an instance of a domain data type using data from a \bdq{trusted source}.
 
-Typically, instances of a domain data\index{domain data type} type are stored – for example, in an XML or JSON file or a database – as strings. Consequently, when these strings are read, they must be converted back into an instance of the corresponding type, a process that inherently requires validating the strings.
+Typically, instances of a domain data\index{domain data type} type are stored as strings, for example, in an XML or JSON file or in a database. Consequently, when these strings are read, they must be converted back into an instance of the corresponding type, a process that inherently requires validating the strings.
 
 However, if this validation is computationally expensive, it could lead to a significant performance penalty when reading large volumes of data. This issue could be addressed as shown in the following example (in this case, in the context of reading from a database)\footnote{Methods that are not required to illustrate the issue are omitted.}:
 \lstinputlisting[linerange={12-38,109-151,173-192,199-215,234-251}]{coding/semanticTypes/PersonID.java}
@@ -60,7 +60,7 @@ The validation itself should allow to validate the input data without the creati
 On the other side, if the validation can fail because of different reasons/on different stages, it is a good idea to add an appropriate message to the thrown exceptions.
 
 For the class \lstinline|TaxIDGerman| (refer to chapter \tqvref{code:TaxIDGerman}) this was implementded like this:
-\lstinputlisting[linerange={134-156,175-202,321-340,347-364,383-431}]{coding/semanticTypes/TaxIDGerman.java}
+\lstinputlisting[linerange={134-156,175-201,320-339,346-363,382-430}]{coding/semanticTypes/TaxIDGerman.java}
 
 The challenge here is to avoid having two distinct implementations of the same thing.
 
@@ -71,7 +71,7 @@ We still have the methods\index{method} \lstinline|isValid()| (lines~30 to 44) f
 
 In case of a failed validation, this method\index{method} returns the respective error message, wrapped into an instance of \lstinline|java.util.Optional|\index{java.util!Optional} \autocite{ORACLE_DOC_OPTIONAL_CLASS}, while a validation success is indicated by an empty instance.
 
-\lstinline|isValid()| just returns the result of \lstinline|isEmpty()|\index{java.util!Optional!isEmpty()} (line~40), while \lstinline|validate()| throws an \lstinline|IllegalArgumentException|\index{java.lang!IllegalArgumentException} with the return value as the exception message (line~60).
+\lstinline|isValid()| just returns the result of \lstinline|Optional::isEmpty()|\index{java.util!Optional!isEmpty()} (line~40), while \lstinline|validate()| throws an \lstinline|IllegalArgumentException|\index{java.lang!IllegalArgumentException} with the return value as the exception message (line~60).
 
 \subsubsection{Other Methods}
 A \lstinline|record|\index{record} implements the methods\index{method} \lstinline|equals()|\index{java.lang!Record!equals()} and \lstinline|hashCode()|\index{java.lang!Record!hashCode()} appropriately, but usually the method \lstinline|toString()|\index{java.lang!Record!toString()} needs to be overridden. 
@@ -83,21 +83,21 @@ For a regular class\index{class}, all three methods\index{method} must be implem
 The method \lstinline\|toString()|\index{java.lang!Object!toString()} \autocite{ORACLE_DOC_OBJECT:toString} should return the textual representation of the data type in the format that is used to persist the data, either to a database, to XML\index{XML} or to JSON\index{JSON}. If the respective data type is usually displayed in another format, it should implement the interface\index{interface} \lstinline|java.util.Formattable|\index{java.util!Formattable} \autocite{ORACLE_DOC_FORMATTABLE_INTERFACE}	that emits the formatted representation. It is also a good idea to introduce a method \lstinline|formatted()| that returns the same.
 
 For the class \lstinline|TaxIDGerman| (refer to chapter \tqvref{code:TaxIDGerman}) this can look like this:
-\lstinputlisting[linerange={260-303,377-382}]{coding/semanticTypes/TaxIDGerman.java}
+\lstinputlisting[linerange={259-302,376-381}]{coding/semanticTypes/TaxIDGerman.java}
 
 More about the interface \lstinline|Formattable|\index{java.util!Formattable} is found in chapter \tqvref{sec:FormattableInterface}.
 
 \bigskip
 
 If the respective data type is used as a sort criteria in some way, it makes sense that it implements the interface\index{interface} \lstinline|Comparable<T>|\index{java.lang!Comparable} \autocite{ORACLE_DOC_COMPARABLE_INTERFACE}; that can look like this (again for \lstinline|TaxIDGerman|):
-\lstinputlisting[linerange={210-220}]{coding/semanticTypes/TaxIDGerman.java}
+\lstinputlisting[linerange={209-219}]{coding/semanticTypes/TaxIDGerman.java}
 
 For more details on the interface\index{interface} \lstinline|Comparable<T>|\index{java.lang!Comparable}, refer to chapter \tqvref{sec:ComparableInterface}.
 
 \bigskip
 
 I found it sometimes useful that a domain data type\index{domain data type} also implements the interface\index{interface} \lstinline|java.lang.CharSequence|\index{java.lang!CharSequence} \autocite{ORACLE_DOC_CHARSEQUENCE_INTERFACE}:
-\lstinputlisting[linerange={158-175,203-209,341-347,365-376}]{coding/semanticTypes/TaxIDGerman.java}
+\lstinputlisting[linerange={158-175,202-208,340-346,364-375}]{coding/semanticTypes/TaxIDGerman.java}
 
 The interface\index{interface} \lstinline|java.lang.CharSequence|\index{java.lang!CharSequence} is discussed further in chapter \tqvref{sec:CharSequenceInterface}.
 

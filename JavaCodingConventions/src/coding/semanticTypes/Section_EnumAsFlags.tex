@@ -1,4 +1,122 @@
 \section{\bsq{enum} Flags}\label{sec:EnumAsFlags}
+Assume your program has to deal with vehicles of all kinds, with boats, cars, airplanes, helicopters, spaceships, submarines – and all possible hybrids of these. A class for these can look like this:
+\begin{lstlisting}
+public class GenericVehicle
+{
+        /*------------*\
+    ====** Attributes **==================================================
+        \*------------*/
+    private final boolean m_AllowsPassengers;
+    private final boolean m_CanBeRemoteControlled;
+    private final boolean m_CanDive;
+    private final boolean m_CanFly;
+    private final boolean m_CanOperateAutonomously;    
+    private final boolean m_CanSwim;
+    private final boolean m_HasAnEngine;
+    private final boolean m_HasRotor;
+    private final boolean m_HasWheels;
+    private final boolean m_HasWings;
+    
+        /*---------*\
+    ====** Methods **=====================================================
+        \*---------*/
+    public final boolean allowsPassengers() { return m_AllowsPassengers; }
+    public final boolean canBeRemoteControlled() { return m_CanBeRemoteControlled; }
+    public final boolean canDive() { return m_CanDive; }
+    public final boolean canFly() { return m_CanFly; }
+    public final boolean canOperateAutonomously() { return m_CanOperateAutonomously; }
+    public final boolean canSwim() { return m_CanSwim; }
+    public final boolean hasAnEngine() { return m_HasAnEngine; }
+    public final boolean hasRotor() { return m_HasRotor; }
+    public final boolean hasWheels() { return m_HasWheels; }
+    public final boolean hasWings() { return m_HasWings; }
+}
+//  class GenericVehicle
+\end{lstlisting}
+
+Of course it should have some more and more useful attributes, but I want to focus on the flags that describe the basic features of such a generic vehicle.
+
+The implementation of the constructor\index{constructor} for this class would be challenging. It should be obvious that the plain, straight-forward approach (\lstinline|public GenericVehicle( final boolean allowsPassengers, final boolean canBeRemoteControlled, final boolean canDive, … )|) is not a good idea: is sequence to describe a weather balloon \bsq{false, false, false, true, false, …}, or is it \bsq{false, false, true, false, false, …} – when you have to check documentation and to count the flags, the signature of the constructor\index{constructor} is not well designed.  
+
+Implementing the builder pattern, as described in chapter \tqfullvref{sec:ConstructorsBuildersFactories}, would be probably the best option here, in particular when there are much more attributes for the class than those already shown. But as long as we restrict ourselves to boolean values only, there are other options that can be useful in other contexts, too.
+
+In former times this issue was addressed with bit-flags. They have the additional advantage of a very small footprint; the limitation of 63~flags for a class is not really a disadvantage (or only a theoretical one). For our \lstinline|GenericVehicle| class, that can look like this:
+\begin{lstlisting}
+public class GenericVehicle
+{
+        /*-----------*\
+    ====** Constants **==================================================
+        \*-----------*/
+    public static final long ALLOW_PASSENGERS = 1L;
+    public static final long CAN_BE_REMOTE_CONTROLLED = 2L;
+    public static final long CAN_DIVE = 4L;
+    public static final long CAN_FLY = 8L;
+    public static final long CAN_OPERATE_AUTONOMOUSLY = 16L;    
+    public static final long CAN_SWIN = 32L;
+    public static final long HAS_AN_ENGINE = 64L;
+    public static final long HAS_ROTOR = 128L;
+    public static final long HAS_WHEELS = 256L;
+    public static final long HAS_WINGS = 512L;
+    
+        /*------------*\
+    ====** Attributes **==================================================
+        \*------------*/
+    private final long m_Flags;
+    
+        /*--------------*\
+    ====** Constructors **================================================
+        \*--------------*/
+    public GenericVehicle( final long flags )
+    {
+        m_Flags = flags;
+    }   //  GenericVehicle()
+        
+        /*---------*\
+    ====** Methods **=====================================================
+        \*---------*/
+    public final boolean allowsPassengers() 
+    { return m_Flags & ALLOWS_PASSENGERS != 0;  }
+    
+    public final boolean canBeRemoteControlled() 
+    { return m_Flags & CAN_BE_REMOTE_CONTROLLED != 0; }
+    
+    public final boolean canDive() 
+    { return m_Flags & CAN_DIVE != 0; }
+    
+    public final boolean canFly() 
+    { return m_Flags & CAN_FLY != 0; }
+    
+    public final boolean canOperateAutonomously() 
+    { return m_Flags & CAN_OPERATE_AUTONOMOUSLY != 0; }
+    
+    public final boolean canSwim() 
+    { return m_Flags & CAN_SWIM != 0; }
+    
+    public final boolean hasAnEngine() 
+    { return m_Flags & HAS_AN_ENGINE != 0; }
+    
+    public final boolean hasRotor() 
+    { return m_Flags & HAS_ROTOR != 0; }
+    
+    public final boolean hasWheels() 
+    { return m_Flags & HAS_WHEELS != 0; }
+    
+    public final boolean hasWings() 
+    { return m_Flags & HAS_WINGS != 0; }
+}
+//  class GenericVehicle
+\end{lstlisting}
+First, it works. But it also allows to define a vehicle with this call to the constructor\index{constructor}:
+\begin{lstlisting}
+final var vehicle = new GenericVehicle( java.sql.Types.OTHER );
+\end{lstlisting}
+The vehicle allows passengers, it can be controlled remotely, in can dive, it can operate autonomously and it has an engine – looks like a submarine.
+
+Of course, the intended use would be like this:
+\begin{lstlisting}
+final var vehicle = new GenericVehicle( ALLOWS_PASSENGERS + CAN_BE_REMOTE_CONTROLLED + CAN_DIVE + CAN_OPERATE_AUTONOMOUSLY + HAS_AN_ENGINE );
+\end{lstlisting}
+For me that is not very intuitive.
 
 \chapter*{Road Work ahead!}
 

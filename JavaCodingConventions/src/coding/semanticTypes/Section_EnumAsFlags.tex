@@ -36,7 +36,12 @@ public class GenericVehicle
 
 Of course it should have some more and more useful attributes, but I want to focus on the flags that describe the basic features of such a generic vehicle.
 
-The implementation of the constructor\index{constructor} for this class would be challenging. It should be obvious that the plain, straight-forward approach (\lstinline|public GenericVehicle( final boolean allowsPassengers, final boolean canBeRemoteControlled, final boolean canDive, … )|) is not a good idea: is sequence to describe a weather balloon \bsq{false, false, false, true, false, …}, or is it \bsq{false, false, true, false, false, …} – when you have to check documentation and to count the flags, the signature of the constructor\index{constructor} is not well designed.  
+The implementation of the constructor\index{constructor} for this class would be challenging. It should be obvious that the plain, straight-forward approach 
+\begin{lstlisting}[numbers=none]
+public GenericVehicle( final boolean allowsPassengers, final boolean canBeRemoteControlled, final boolean canDive, final boolean canFly, final boolean canOperateAutonomously, final boolean canSwim, final boolean hasAnEngine, final boolean hasRotor, final boolean hasWheels, final boolean hasWings )
+{ … } 
+\end{lstlisting}
+is not a good idea: is sequence to describe a weather balloon \bsq{false, false, false, true, false, …}, or is it \bsq{false, false, true, false, false, …} – when you have to check documentation and to count the flags, the signature of the constructor\index{constructor} is not well designed.  
 
 Implementing the builder pattern, as described in chapter \tqfullvref{sec:ConstructorsBuildersFactories}, would be probably the best option here, in particular when there are much more attributes for the class than those already shown. But as long as we restrict ourselves to boolean values only, there are other options that can be useful in other contexts, too.
 
@@ -107,10 +112,10 @@ public class GenericVehicle
 //  class GenericVehicle
 \end{lstlisting}
 First, it works. But it also allows to define a vehicle with this call to the constructor\index{constructor}:
-\begin{lstlisting}
+\begin{lstlisting}[numbers=none]
 final var vehicle = new GenericVehicle( java.sql.Types.OTHER );
 \end{lstlisting}
-The vehicle allows passengers, it can be controlled remotely, in can dive, it can operate autonomously and it has an engine – looks like a submarine.
+The new vehicle allows passengers, it can be controlled remotely, in can dive, it can operate autonomously and it has an engine – looks like a submarine.
 
 Of course, the intended use would be like this:
 \begin{lstlisting}
